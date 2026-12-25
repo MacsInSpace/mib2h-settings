@@ -67,10 +67,13 @@ done < "$HERE/TRAINS"
 [ -r "$LSD" ] || fail "missing $LSD"
 grep -q 'find \$BASE_DIR/lsd/jars' "$LSD" || fail "lsd.sh does not load lsd/jars by itself (not the Audi layout)"
 [ -d "$LSD_DIR/jars" ] || fail "missing $LSD_DIR/jars"
-# another mod's jar with the same factory class would fight with ours: which one counts is chance
+# another mod's jar with one of the two factory classes would fight with ours: which one counts is chance
 for j in "$LSD_DIR"/jars/*.jar "$LSD_DIR"/jars/*.zip; do
     [ -f "$j" ] || continue
     [ "$j" = "$UNIT_JAR" ] && continue
+    if grep 'de/audi/tghu/system/hmi/Activator.class' "$j" > /dev/null 2>&1; then
+        fail "${j##*/} also replaces the main menu. Remove it first."
+    fi
     if grep 'de/audi/tghu/settings/hmi/Activator.class' "$j" > /dev/null 2>&1; then
         fail "${j##*/} also replaces the MMI settings screen. Remove it first."
     fi

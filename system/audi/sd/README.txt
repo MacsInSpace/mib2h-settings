@@ -1,14 +1,12 @@
 mib-settings, Audi test build. NOT YET TRIED IN A CAR.
-Made for these two firmwares only (install.sh refuses every other):
-  MHI2_ER_AU37x_P5089   Audi A3
-  MHI2_ER_AUG22_K3346   Audi A4 / A5 / Q7 generation
+Made for the 28 Audi firmwares in the file TRAINS (install.sh refuses every other).
 
 What it does
-  MENU > Settings > MMI settings gets one more row at the bottom, "Add-on settings". It opens
-  the settings of the mods that registered some (here: mib-cluster-map). Turn and press to
-  choose, Back to go back. Grey-type settings say why they can't be changed there.
+  MENU gets one more item after Settings: "Add-on settings", with a spanner. It opens the
+  settings of the mods that registered some (here: mib-cluster-map). Turn and press to choose,
+  Back to go back. The same page is also in MENU > Settings > MMI settings, bottom row.
   One file is added to the unit (lsd/jars/MibSettings.jar), plus a small folder beside it and a
-  green menu screen. lsd.sh and the factory software are not changed.
+  green menu screen. lsd.sh, the factory software and its pictures are not changed.
 
 Install (software update)
   Park, engine running or charger on. Copy everything in the package to the root of a FAT32
@@ -31,5 +29,8 @@ SSH, if the menu ever does not come up
   and restart. That one file is the whole change to the menu software.
 
 Please report
-  status.txt (green menu > 1. Status, after opening the page once) and photos of the MMI
-  settings list, the page and a setting's choices. Did Back, the cursor and saving work?
+  1. A photo of MENU with "Add-on settings" selected, and one with another item selected.
+  2. Press it. Did the page open? For how long was the Settings list there first?
+  3. Press Back on the first list. Are you back in MENU? Then open Settings: is it complete?
+  4. MENU > Settings > MMI settings > Add-on settings: does it still work, with Back?
+  5. Then green menu > 1. Status, and send status.txt.

@@ -9,15 +9,18 @@ CAR=${1:?car name from CARS}; STOCK=${2:?converted lsd.jar}; W=${3:?fresh work d
 H=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$H/../.." && pwd); VW=$REPO/system/vw
 fail() { echo "FAIL: $*" >&2; exit 1; }
 [ ! -e "$W" ] || fail "use a fresh work directory"
-read -r _ TRAIN PKG SKIN A F B < <(grep "^$CAR " "$H/CARS") || fail "no car $CAR in CARS"
+read -r _ TRAIN PKG SKIN A F B SA SF SB WC < <(grep "^$CAR " "$H/CARS") || fail "no car $CAR in CARS"
 STOCK=$(cd "$(dirname "$STOCK")" && pwd)/$(basename "$STOCK")
 mkdir -p "$W"/{src,raw,tools,out,tests}; W=$(cd "$W" && pwd)
 CP=$(printf '%s:' "$REPO"/third_party/asm/*.jar)
-python3 -I - "$STOCK" "$PKG" "$A" "$F" "$B" <<'PY'
+python3 -I - "$STOCK" "$PKG" "$A" "$F" "$B" "$SA" "$SF" "$SB" "$WC" <<'PY'
 import hashlib, sys, zipfile
-z = zipfile.ZipFile(sys.argv[1]); base = 'de/audi/tghu/settings/hmi/'
-for name, want in zip(('Activator', sys.argv[2] + '/SettingsScreenFactory', sys.argv[2] + '/SettingsScreenBag2'), sys.argv[3:]):
-    got = hashlib.sha256(z.read(base + name + '.class')).hexdigest()
+z = zipfile.ZipFile(sys.argv[1]); pkg = sys.argv[2]
+names = ['de/audi/tghu/%s/hmi/%s' % (m, n) for m, l in (('settings', ('Activator', pkg + '/SettingsScreenFactory', pkg + '/SettingsScreenBag2')),
+    ('system', ('Activator', pkg + '/SystemScreenFactory', pkg + '/SystemScreenBag2'))) for n in l]
+names.append('de/esolutions/hmi/widgets/audi/evo/widgets/MainWizardController')
+for name, want in zip(names, sys.argv[3:]):
+    got = hashlib.sha256(z.read(name + '.class')).hexdigest()
     if got != want: sys.exit('FAIL: %s is not the class this build was made for (%s)' % (name, got))
 print('FACTORY_CLASSES_OK')
 PY
@@ -26,6 +29,9 @@ import pathlib, re, sys, zipfile
 vw, h, out, pkg, skin = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]), sys.argv[4], sys.argv[5]
 # Does this firmware's screen factory base class have text status? (not on the older A4 B9 trains)
 text_status = b'getTextStatus' in zipfile.ZipFile(sys.argv[6]).read('de/audi/atip/hmi/view/AbstractScreenFactory.class')
+# only the newer firmwares lock menu items while driving (and in a menu of older ones there is nothing to copy)
+lockable = b'setLockable' in zipfile.ZipFile(sys.argv[6]).read('de/esolutions/hmi/widgets/audi/evo/widgets/menu/MenuItemController.class')
+print('LOCKABLE', 'yes' if lockable else 'no')
 print('TEXT_STATUS', 'yes' if text_status else 'no (overrides left out)')
 d = out / 'org/mibsettings/audi'; d.mkdir(parents=True)
 swap = {'Saver.java': [
@@ -42,14 +48,19 @@ for n in ('Msd', 'MsdSetting', 'Pages', 'Saver', 'Setting', 'UiLog'):
     s = s.replace('org.mibsettings.vw', 'org.mibsettings.audi')
     if 'de.vw.' in s: sys.exit('FAIL: VW class left in ' + n)
     (d / (n + '.java')).write_text(s)
-for f in (h / 'src/org/mibsettings/audi').glob('*.java'): (d / f.name).write_text(f.read_text())
-for n, to in (('Activator', 'de/audi/tghu/settings/hmi'), ('AddonScreenFactory', 'org/mibsettings/audi')):
+mark = '// @LOCKABLE@ (only firmwares that have it)'
+for f in (h / 'src/org/mibsettings/audi').glob('*.java'):
+    s = f.read_text()
+    if s.count(mark) != (f.name == 'MainMenu.java'): sys.exit('FAIL: lock mark in ' + f.name)
+    (d / f.name).write_text(s.replace(mark, 'setLockable(settings.isLockable());' if lockable else ''))
+for n, as_, to in (('Activator', 'Activator', 'de/audi/tghu/settings/hmi'), ('AddonScreenFactory',) * 2 + ('org/mibsettings/audi',),
+                   ('SystemActivator', 'Activator', 'de/audi/tghu/system/hmi'), ('AddonSystemFactory',) * 2 + ('org/mibsettings/audi',)):
     t = out / to; t.mkdir(parents=True, exist_ok=True)
     s = (h / 'template' / (n + '.java')).read_text().replace('@PKG@', pkg).replace('@SKIN@', skin)
     block = re.compile(r'\n[ \t]*// @TEXTSTATUS@ begin.*?// @TEXTSTATUS@ end[^\n]*', re.S)
-    if n == 'AddonScreenFactory' and len(block.findall(s)) != 1: sys.exit('FAIL: text status block not found once')
+    if n.startswith('Addon') and len(block.findall(s)) != 1: sys.exit('FAIL: text status block not found once')
     s = block.sub('', s) if not text_status else re.sub(r'[ \t]*// @TEXTSTATUS@ (begin|end)[^\n]*\n', '', s)
-    (t / (n + '.java')).write_text(s)
+    (t / (as_ + '.java')).write_text(s)
 PY
 find "$W/src" -name '*.java' > "$W/sources"
 javac --release 8 -g:none -Xlint:-options -nowarn -cp "$STOCK" -d "$W/raw" @"$W/sources"
@@ -71,7 +82,11 @@ PY
 java -cp "$W/tools:$CP" RefCheck "$STOCK" "$W/MibSettings.jar"
 classes=(); while IFS= read -r p; do classes+=("$p"); done < <(find "$W/out" -name '*.class' | LC_ALL=C sort)
 java -cp "$W/tools:$CP" Verify "$W/out" "$STOCK" "${classes[@]}" > "$W/verify.txt" || { cat "$W/verify.txt"; fail "verify"; }
-mkdir -p "$W/fake"; sed "s/@PKG@/$PKG/" "$H/test/fake/FontFactory.java" > "$W/fake/FontFactory.java"
-javac -g -nowarn -cp "$W/MibSettings.jar:$STOCK" -d "$W/tests" "$H"/test/org/mibsettings/audi/*.java "$W/fake/FontFactory.java"
+for m in settings system; do
+    mkdir -p "$W/fake/$m"
+    sed "s/@PKG@/$PKG/; s/tghu.settings/tghu.$m/" "$H/test/fake/FontFactory.java" > "$W/fake/$m/FontFactory.java"
+done
+javac -g -nowarn -cp "$W/MibSettings.jar:$STOCK" -d "$W/tests" "$H"/test/org/mibsettings/audi/*.java "$W"/fake/*/FontFactory.java
 java -Xverify:all -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK" org.mibsettings.audi.TestAudi
+java -Xverify:all -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK" org.mibsettings.audi.TestMainMenu
 echo "AUDI_BUILD_OK $CAR $TRAIN"

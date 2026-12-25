@@ -52,7 +52,7 @@ LOADS=$(grep 'find \$BASE_DIR/lsd/jars' "$D/lsd.sh" | head -1)
 [ -n "$LOADS" ] && ok || bad "jar loop in lsd.sh"
 files; cp "$T/now" "$T/once"
 run install.sh; [ $? -eq 0 ] && files && same_set "$T/once" "$T/now" && ok || bad "install twice = once"
-run page.sh off; [ $? -eq 0 ] && [ -f "$D/mibsettings/OFF" ] && grep -q 'MMI settings menu stays factory' "$T/out" && ok || bad "page off"
+run page.sh off; [ $? -eq 0 ] && [ -f "$D/mibsettings/OFF" ] && grep -q 'main menu and MMI settings stay factory' "$T/out" && ok || bad "page off"
 run install.sh; [ -f "$D/mibsettings/OFF" ] && ok || bad "a reinstall keeps page off"
 run page.sh on; [ $? -eq 0 ] && [ ! -f "$D/mibsettings/OFF" ] && ok || bad "page on"
 run status.sh; grep -q 'page: on' "$P/status.txt" && grep -q "MibSettings.jar" "$P/status.txt" && ok || bad "status"
@@ -69,6 +69,9 @@ setup; sed 's/find \$BASE_DIR/ls $BASE_DIR/' /lsd/lsd.sh > "$D/lsd.sh"; (cd "$T/
 run install.sh; [ $? -ne 0 ] && stock && ok || bad "other lsd.sh layout"
 setup; echo 'xx de/audi/tghu/settings/hmi/Activator.class xx' > "$D/jars/Other.jar"; (cd "$T/app" && find . -type f -exec cksum {} \;) > "$T/before"
 run install.sh; [ $? -ne 0 ] && stock && grep -q 'Other.jar' "$T/out" && ok || bad "another mod on the same screen"
+
+setup; echo 'xx de/audi/tghu/system/hmi/Activator.class xx' > "$D/jars/Other.jar"; (cd "$T/app" && find . -type f -exec cksum {} \;) > "$T/before"
+run install.sh; [ $? -ne 0 ] && stock && grep -q 'Other.jar also replaces the main menu' "$T/out" && ok || bad "another mod in the main menu"
 
 # software update route
 setup; swdl

@@ -41,13 +41,20 @@ final class SettingsPage {
     private boolean failed;
     private boolean switching;
     private boolean backDown;
+    /** Opened from the main menu: Back at the top goes back there, not to the factory rows. */
+    private boolean fromMainMenu;
+    static boolean onScreenForTest;
     /** Goes up with every change of what the rows mean: a press queued before it is dropped. */
     private int generation;
+
+    static boolean switchedOff() {
+        return new File(offSwitch).exists() || new File(new File(appsDir).getParentFile(), "OFF").exists();
+    }
 
     /** Adds our rows to the screen; null (screen untouched) when switched off or when it isn't as expected. */
     static SettingsPage attach(Screen screen) {
         try {
-            if (new File(offSwitch).exists() || new File(new File(appsDir).getParentFile(), "OFF").exists()) {
+            if (switchedOff()) {
                 UiLog.log("PAGE_OFF the settings menu stays factory");
                 return null;
             }
@@ -139,6 +146,17 @@ final class SettingsPage {
                 }
             });
         }
+        if (key == BACK && open && fromMainMenu && choosing == null && cameFrom.size() == 0) {
+            // the car's own Back leaves the screen; the factory rows return behind it
+            later(new Runnable() {
+                public void run() {
+                    if (when == generation) {
+                        close();
+                    }
+                }
+            });
+            return false;
+        }
         if (key == BACK && open) {
             backDown = later(new Runnable() {
                 public void run() {
@@ -181,6 +199,7 @@ final class SettingsPage {
 
     private void press(Row row) {
         if (row == entry) {
+            fromMainMenu = false;
             open();
             return;
         }
@@ -208,6 +227,30 @@ final class SettingsPage {
         choosingKey = ((MsdSetting) setting).key();
         choosingRow = i;
         showChoices();
+    }
+
+    boolean onScreen() {
+        return menu.isConnected() || onScreenForTest;
+    }
+
+    /** The page may still be open from last time (left with a menu key): then only back to its first level. */
+    void openFromMainMenu() {
+        if (failed) {
+            return;
+        }
+        try {
+            if (open) {
+                cameFrom.removeAllElements();
+                choosing = null;
+                pages.reload();
+                showLevel(0, pages.hint());
+            } else {
+                open();
+            }
+            fromMainMenu = true;
+        } catch (Throwable error) {
+            giveUp(error);
+        }
     }
 
     private void open() {
@@ -252,6 +295,7 @@ final class SettingsPage {
                 rows[i].setVisible(false);
             }
             open = false;
+            fromMainMenu = false;
             generation++;
         } finally {
             switching = false;

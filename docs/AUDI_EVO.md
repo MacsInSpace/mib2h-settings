@@ -11,7 +11,33 @@ MENU > Settings > MMI settings gets one more row, "Add-on settings". It opens th
 registered an `.msd`, then their groups and settings, in the same menu. A setting opens its
 choices; a press saves through `mset.sh` and shows what the file holds afterwards. Back goes up.
 
-## How
+Since 25 December 2026 also in the main menu, **not yet tried in a car**: MENU gets "Add-on settings"
+as its last item, after Settings.
+
+## Main menu item
+
+- As for the settings screen: our copy-in-function of `de.audi.tghu.system.hmi.Activator` returns a
+  subclass of the factory's `SystemScreenFactory`, or the factory's own if ours fails. Screen 46 (terminal 0)
+  is built by the factory, then `MainMenu` is added to its `MainWizardController`. No event handling of the
+  car is replaced.
+- It sends event 1534, the one of the factory's Settings item. The car then goes to Settings, which starts on
+  screen 1100040, where our page is. A search every 0.1 s (5 s at most) opens the page once that screen is up.
+  If anything fails the user is simply in Settings.
+- Opened this way, Back on the first list is left to the car. Opened from the row, Back returns to the rows.
+- **Picture.** The menu's pictures are one PNG strip (`iconAtlas.png`) in the Kanzi scene file
+  `lsd/kzbs/<skin>/MAINWIZARD_<car>.kzb` (older trains: numbered files): RGBA, cells of 78 x 78 (A3) or
+  88 x 88 (the others), upper row = normal in silver, lower row = selected, in the item's colour. 20 cells, 21 where
+  Baidu CarLife is included. A second strip `iconAtlas_reflex.png` (RGB, 140 high) holds the reflections.
+  A table in the layout class maps item number -> cell, background. Cell 16, a spanner, is in every strip we
+  read and in no table except K1074/K1075: we point the unused entry 11 at it, in memory. On an unknown
+  table the gears of Settings are used.
+- Host tests build the real main menu of all 28 firmwares in TRAINS with the jar each one gets.
+- `system/audi/icons/rocket.svg` is our own picture in the same format (not used yet: the strip would have to
+  be replaced or a picture node added while the menu runs, which only a car can show).
+- TT and R8 on the newest trains (P5098, P5099, P5124, P5125, P5180, P5181) have the main menu code but no
+  MAINWIZARD scene file. What their main menu shows is unknown; the row in MMI settings is there in any case.
+
+## How the settings row works
 
 - The jar holds a copy-in-function of `de.audi.tghu.settings.hmi.Activator` (our own source). It
   returns a subclass of the factory's `SettingsScreenFactory`, or the factory's own if ours fails.
@@ -34,8 +60,8 @@ choices; a press saves through `mset.sh` and shows what the file holds afterward
 ## Install
 
 These units' `lsd.sh` loads every jar in `lsd/jars/`. Installing copies one file there and
-uninstalling removes it; `lsd.sh` is never edited. The installer refuses when another jar holds the
-same Activator. There is no checksum program on these units: the copy is compared by size and line.
+uninstalling removes it; `lsd.sh` is never edited. The installer refuses when another jar holds
+one of the two Activators. There is no checksum program on these units: the copy is compared by size and line.
 
 ## Build
 
@@ -50,7 +76,7 @@ luka-dev/jxe2jar; no firmware files in the repository.
 
 ## Not yet looked at in a car
 
-Drawing of the rows, the cursor after opening and closing, the hint line, scrolling of long lists,
+The whole main menu item. Also: drawing of the rows, the cursor after opening and closing, the hint line, scrolling of long lists,
 and long texts.
 
 ## Not covered

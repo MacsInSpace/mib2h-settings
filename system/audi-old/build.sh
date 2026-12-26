@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Build the settings page for the older Audi menu software (A6/A7 C7.5, AU57x) against one car of
 # system/audi-old/CARS. The result is the same jar for all of them; package_audi_old.sh checks that.
-#   system/audi-old/build.sh <car> <its converted lsd.jar> <fresh work dir>
+#   system/audi-old/build.sh <car> <its converted lsd.jar> <fresh work dir> <its lsd/jars/lang_data.zip>
 # The data side (Msd, Pages, Saver, ...) is the VW build's source under another package name, as in system/audi.
 set -euo pipefail
-CAR=${1:?car name from CARS}; STOCK=${2:?converted lsd.jar}; W=${3:?fresh work dir}
+CAR=${1:?car name from CARS}; STOCK=${2:?converted lsd.jar}; W=${3:?fresh work dir}; LANGZIP=${4:?lang_data.zip of this firmware}
 H=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$H/../.." && pwd); VW=$REPO/system/vw; A3=$REPO/system/audi
 fail() { echo "FAIL: $*" >&2; exit 1; }
+[ -f "$LANGZIP" ] || fail "no $LANGZIP"
 [ ! -e "$W" ] || fail "use a fresh work directory"
 read -r _ TRAIN ROWS A F BAG B < <(grep "^$CAR " "$H/CARS") || fail "no car $CAR in CARS"
 STOCK=$(cd "$(dirname "$STOCK")" && pwd)/$(basename "$STOCK")
@@ -64,5 +65,6 @@ classes=(); while IFS= read -r p; do classes+=("$p"); done < <(find "$W/out" -na
 java -cp "$W/tools:$CP" Verify "$W/out" "$STOCK" "${classes[@]}" > "$W/verify.txt" || { cat "$W/verify.txt"; fail "verify"; }
 mkdir -p "$W/fake"; cp "$H"/test/fake/*.java "$W/fake/"
 javac -g -nowarn -cp "$W/MibSettings.jar:$STOCK:$CP" -d "$W/tests" "$H"/test/org/mibsettings/audiold/*.java "$W"/fake/*.java
-java -Xverify:all -Drows="$ROWS" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK:$CP" org.mibsettings.audiold.TestAudiOld
+CHINA=false; case "$TRAIN" in MHI2_CN_*) CHINA=true ;; esac
+java -Xverify:all -Drows="$ROWS" -Dlang="$LANGZIP" -Dchina="$CHINA" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK:$CP" org.mibsettings.audiold.TestAudiOld
 echo "AUDI_OLD_BUILD_OK $CAR $TRAIN"

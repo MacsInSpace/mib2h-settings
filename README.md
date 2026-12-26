@@ -29,7 +29,7 @@ The VW page scales its layout to the screen it finds: 1280x640 (VW, Skoda) and 8
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
-- [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 front-end: a row in Setup MMI, opened and saved a setting in one car (K3663).
+- [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 front-end: a row in Setup MMI, opened and saved a setting in one car (K3663); an item in the main menu, not tried in a car yet.
 - [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the A3 8V (P5089) and A4 B9 generation (K3346) front-end; tested in both cars in December 2026, saving included.
 - [docs/SAVING.md](docs/SAVING.md): how the page saves, and why that way.
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW).

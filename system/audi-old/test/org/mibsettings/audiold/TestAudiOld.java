@@ -21,7 +21,8 @@ import java.util.*;
  */
 public final class TestAudiOld {
     static int checks;
-    static final List<Runnable> queue = new ArrayList<>();
+    /** Threads add to it, as to the car's. */
+    static final List<Runnable> queue = Collections.synchronizedList(new ArrayList<>());
 
     static void check(boolean ok, String what) {
         checks++;
@@ -52,6 +53,20 @@ public final class TestAudiOld {
             if (m.getReturnType() == de.audi.atip.log.LogChannel.class) return new Quiet();
             if (m.getReturnType() == de.audi.atip.i18n.Language.class) return language();
             return value(m.getReturnType());
+        });
+    }
+
+    /** As stub, with a display that is a class: the main menu asks for the real one. */
+    static Object framework(Class<?>... types) {
+        Class<?>[] t = types.length == 0 ? new Class<?>[] {IFrameworkAccess.class} : types;
+        return Proxy.newProxyInstance(TestAudiOld.class.getClassLoader(), t, (p, m, a) -> {
+            Class<?> r = m.getReturnType();
+            if (r.isInterface() && r.isAssignableFrom(HMITerminalImpl.class)) return Dummy.of(HMITerminalImpl.class);
+            // the car's data: every number and switch reads 0
+            if (r.isInterface() && r.isAssignableFrom(de.audi.atip.hmi.model.ChoiceModel.class)
+                    && r.getName().startsWith("de.audi.atip.hmi.model")) return Dummy.of(de.audi.atip.hmi.model.ChoiceModel.class);
+            if (r.isInterface() && !r.getName().startsWith("java.")) return framework(r);
+            return Proxy.getInvocationHandler(stub(t)).invoke(p, m, a);
         });
     }
 
@@ -454,6 +469,14 @@ public final class TestAudiOld {
         up(p, 15);
         check(!p.isOpen(), "and out");
         Files.delete(real);
+
+        IFrameworkAccess car = (IFrameworkAccess) framework();
+        AbstractWidget.setFrameworkAccess(car);
+        AbstractWidget.setHMIService(car.getHMIService());
+        TestMainMenu.run(car, p, root);
+        AbstractWidget.setFrameworkAccess(fw);
+        AbstractWidget.setHMIService(fw.getHMIService());
+        to(p, "Add-on settings");
 
         // an error inside our part: factory list back, keys go to the car again
         key(p, 17);

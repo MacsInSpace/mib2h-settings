@@ -19,10 +19,16 @@ cp "$A/install.sh" "$A/uninstall.sh" "$A/status.sh" "$A/TRAINS" "$A/README.txt" 
 # the same switch as on VW, only the name of the screen differs
 sed 's/no Add-on settings tile from the next start/the Setup MMI list stays factory/' "$V/page.sh" > "$O/page.sh"
 grep -q 'the Setup MMI list stays factory' "$O/page.sh" || { echo "page.sh changed"; exit 1; }
-cp "$V/GEM/mib-settings.esd" "$O/GEM/"
+cp "$A/carousel.sh" "$A/mainmenu.sh" "$A/mainmenu_on.sh" "$A/mainmenu_off.sh" "$R"/system/audi-old/icons/carousel*.png "$O/"
+{ sed 's/Restart the unit after 2 to 5/Restart the unit after 2 to 7/' "$V/GEM/mib-settings.esd"; for x in "on:6. Main menu item on (test)" "off:7. Main menu item off"; do
+    printf '\nscript\n    value   sys 1 0x0100 "/fs/sda0/MibSettings/mainmenu_%s.sh"\n    label   "%s"\n' "${x%%:*}" "${x#*:}"
+done; } > "$O/GEM/mib-settings.esd"
+grep -q 'after 2 to 7' "$O/GEM/mib-settings.esd" || { echo "green menu text changed"; exit 1; }
 cp "$V/final/finalScript.sh" "$V/final/update_run.sh" "$O/final/"
 cp "$R/apps/mib-cluster-map.msd" "$O/apps/"
 python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
+cp "$R/apps/mib-settings-c75.msd" "$O/apps/"
+python3 "$R/tools/msd.py" "$R/apps/mib-settings-c75.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
 cp "$R/core/sh/mset.sh" "$O/"
 M="$O/to uninstall, move this file up one folder"
 mkdir -p "$M"
@@ -35,5 +41,5 @@ bad=$(perl -ne 'if (/\r|[^\x00-\x7F]/) { print "$ARGV\n"; close ARGV }' "$O"/*.s
 [ -z "$bad" ] || { echo "REJECTED: CR or non-ASCII in: $bad"; exit 1; }
 VER="audi-c75-$(date +%y%m%d%H%M)-$(git -C "$R" rev-parse --short HEAD 2>/dev/null || echo local)"
 python3 "$R/tools/make_metainfo.py" "$S" "$VER"
-(cd "$O" && shasum -a 256 *.jar *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh > SHA256SUMS.txt)
+(cd "$O" && shasum -a 256 *.jar *.sh *.png TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh > SHA256SUMS.txt)
 echo "$S  ($VER)"

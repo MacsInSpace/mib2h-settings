@@ -97,6 +97,12 @@ for j in "$LSD_DIR"/jars/*.jar "$LSD_DIR"/jars/*.zip; do
     if grep 'de/audi/tghu/settings/hmi/Activator.class' "$j" > /dev/null 2>&1; then
         fail "${j##*/} also replaces the settings screens. Remove it first."
     fi
+    if grep 'de/audi/tghu/system/hmi/Activator.class' "$j" > /dev/null 2>&1; then
+        fail "${j##*/} also replaces the main menu. Remove it first."
+    fi
+done
+for f in carousel.sh carousel.png carousel_on.png; do
+    [ -f "$HERE/$f" ] || fail "$f is missing from $HERE"
 done
 [ -d "$LSD_DIR/jars" ] || fail "missing $LSD_DIR/jars"
 JAR_KB=$(( ($(wc -c < "$JAR") + 1023) / 1024 ))
@@ -127,6 +133,18 @@ if [ -f "$HERE/mset.sh" ]; then
     say "Setter: $LSD_DIR/mibsettings/mset.sh (the page can save)"
 else
     say "No mset.sh on the card: the page shows values only."
+fi
+# "Item in the main menu": off until switched on. An earlier choice is kept.
+for f in carousel.sh carousel.png carousel_on.png; do
+    cp "$HERE/$f" "$LSD_DIR/mibsettings/$f.mset_new" && same_file "$HERE/$f" "$LSD_DIR/mibsettings/$f.mset_new" &&
+        mv -f "$LSD_DIR/mibsettings/$f.mset_new" "$LSD_DIR/mibsettings/$f" ||
+        { rm -f "$LSD_DIR/mibsettings/$f.mset_new"; fail "could not install $f"; }
+done
+chmod 755 "$LSD_DIR/mibsettings/carousel.sh" 2>/dev/null
+CONF=$LSD_DIR/mibsettings/mib-settings.conf
+if [ ! -f "$CONF" ]; then
+    { echo "# mib-settings: the page's own settings"; echo "MAIN_MENU_ITEM=0"; } > "$CONF"
+    grep -q '^MAIN_MENU_ITEM=0' "$CONF" || { rm -f "$CONF"; fail "could not write $CONF"; }
 fi
 if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then
     sed "s|\"/fs/sda0/MibSettings/|\"$HERE/|g" "$ESD_SRC" > "$ESD.mset_new" || fail "could not write $ESD.mset_new"
@@ -185,6 +203,7 @@ done_ro
 say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit, then open MENU > Setup MMI: \"Add-on settings\" is the last row."
+say "In the main menu too: green menu > MibSettings > 6. Main menu item on, then restart the unit."
 say "To keep the factory list: green menu > MibSettings > Page off, then restart."
 say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

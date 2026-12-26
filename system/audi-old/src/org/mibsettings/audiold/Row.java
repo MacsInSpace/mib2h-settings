@@ -3,6 +3,7 @@ package org.mibsettings.audiold;
 
 import de.audi.atip.hmi.event.KeyEvent;
 import de.audi.tghu.hmi.view.ImageCellWidget;
+import de.audi.tghu.hmi.view.InitializationContext;
 import de.audi.tghu.hmi.view.LabelCellWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
 
@@ -56,6 +57,11 @@ final class Row extends SubmenuWidget {
             ((LabelCellWidget) cells[0]).setText(text);
             setCompositeDirty(0);
         }
+    }
+
+    public void connected(InitializationContext context) {
+        super.connected(context);
+        page.connected(this);
     }
 
     void want(boolean cursor) {

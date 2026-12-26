@@ -9,7 +9,10 @@ import de.audi.tghu.hmi.view.ScreenWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
 import de.audi.tghu.hmi.view.d4.MenuWidgetD4;
 import de.audi.tghu.hmi.view.d4.MibSettingsMenu;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.List;
 import java.util.Vector;
 
@@ -54,13 +57,49 @@ final class SettingsPage {
     private boolean failed;
     private boolean switching;
     private boolean backDown;
+    /** Opened from the main menu: Back at the top is the car's, which leaves the screen. */
+    private boolean fromMainMenu;
+    static boolean onScreenForTest;
+    private static boolean wanted;
     /** Goes up with every change of what the rows mean: a press queued before it is dropped. */
     private int generation;
+
+    static boolean switchedOff() {
+        return new File(offSwitch).exists() || new File(new File(appsDir).getParentFile(), "OFF").exists();
+    }
+
+    /** The item in the main menu is a choice of its own, off until switched on. */
+    static boolean mainMenuOn() {
+        File file = new File(new File(appsDir).getParentFile(), "mib-settings.conf");
+        if (switchedOff() || !file.isFile()) {
+            return false;
+        }
+        BufferedReader in = null;
+        try {
+            in = new BufferedReader(new FileReader(file));
+            for (String line = in.readLine(); line != null; line = in.readLine()) {
+                if (line.trim().equals("MAIN_MENU_ITEM=1")) {
+                    return true;
+                }
+            }
+        } catch (IOException error) {
+            UiLog.log("MAIN_MENU_SWITCH", error);
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (IOException ignored) {
+                // read already
+            }
+        }
+        return false;
+    }
 
     /** Adds our rows to the screen; null (screen untouched) when switched off or when it isn't as expected. */
     static SettingsPage attach(Screen screen) {
         try {
-            if (new File(offSwitch).exists() || new File(new File(appsDir).getParentFile(), "OFF").exists()) {
+            if (switchedOff()) {
                 UiLog.log("PAGE_OFF the settings menu stays factory");
                 return null;
             }
@@ -161,6 +200,17 @@ final class SettingsPage {
                 }
             });
         }
+        if (key == BACK && open && fromMainMenu && choosing == null && cameFrom.size() == 0) {
+            // the car's own Back leaves the screen; the factory rows return behind it
+            later(new Runnable() {
+                public void run() {
+                    if (when == generation) {
+                        close();
+                    }
+                }
+            });
+            return false;
+        }
         if (key == BACK && open) {
             backDown = later(new Runnable() {
                 public void run() {
@@ -204,6 +254,7 @@ final class SettingsPage {
 
     private void press(Row row) {
         if (row == entry) {
+            fromMainMenu = false;
             open();
             return;
         }
@@ -234,6 +285,52 @@ final class SettingsPage {
         choosingKey = ((MsdSetting) setting).key();
         choosingRow = i;
         showChoices();
+    }
+
+    /** The main menu item was pressed: open the page as soon as its screen is up. false: no longer. */
+    static void want(boolean yes) {
+        wanted = yes;
+    }
+
+    static boolean isWanted() {
+        return wanted;
+    }
+
+    /** One of our rows is on a screen that is coming up. */
+    void connected(Row row) {
+        if (row == entry && wanted) {
+            wanted = false;
+            Hmi.later(new Runnable() {
+                public void run() {
+                    openFromMainMenu();
+                }
+            });
+        }
+    }
+
+    boolean onScreen() {
+        return MibSettingsMenu.onScreen(menu) || onScreenForTest;
+    }
+
+    /** The page may still be open from last time (left with a menu key): then only back to its first level. */
+    void openFromMainMenu() {
+        if (failed) {
+            return;
+        }
+        try {
+            if (open) {
+                cameFrom.removeAllElements();
+                choosing = null;
+                pages.reload();
+                showLevel(0, pages.hint());
+            } else {
+                open();
+            }
+            fromMainMenu = true;
+            repaint();
+        } catch (Throwable error) {
+            giveUp(error);
+        }
     }
 
     private void open() {
@@ -279,6 +376,7 @@ final class SettingsPage {
                 rows[i].setVisible(false);
             }
             open = false;
+            fromMainMenu = false;
             generation++;
         } finally {
             switching = false;

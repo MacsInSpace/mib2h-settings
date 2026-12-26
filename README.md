@@ -23,14 +23,16 @@ Trains (`system/*/sd/TRAINS`; a train not listed is refused):
 | Audi A4/A5/Q5 (evohighmmikombi), own builds, host-tested only | | `MHI2_ER_AU43x_P5098`, `MHI2_ER_AU62x_P5099`, `MHI2_US_AU43x_P5124`, `P5180`, `MHI2_US_AU62x_P5125`, `P5181`, `MHI2_ER_AU62x_K3331`, `MHI2_ER_AU43x_K1074`, `MHI2_US_AU43x_K1075`, `K1083`, `MHI2_US_AU62x_K2569`, `K2588` |
 | Audi, own build, host-tested only | | Q2 `MHI2_ER_AU276_P5088`, `MHI2_US_AU276_P5083`; Chinese Q7 `MHI2_CN_AUG22_K0730`; A3 `MHI2_ER_AU37x_P4203`, `MHI2_US_AU37x_P4219`; older A4 B9 `MHI2_ER_AUG22_K2156`, `K2161`, `MHI2_US_AUG22_K2153`, `K2162` (same activator as the tested builds, their own factory classes) |
 | Audi A6/A7 C7.5, own build | `MHI2_ER_AU57x_K3663` (opens and saves, 2026-12-26) | `P3634`, `K2570`, `K2589`, `MHI2_US_AU57x_K3341`, `K3324`, `K0538`, `K0539`, `MHI2_CN_AU57x_K1006`, `MHI2_ER_AUG11_P0040` |
+| Porsche PCM (POG24), own build, host-tested only | | `MHI2_ER_POG24_K5137`, `MHI2_US_POG24_K5136` ([docs/PORSCHE.md](docs/PORSCHE.md)) |
 
-The VW page scales its layout to the screen it finds: 1280x640 (VW, Skoda) and 800x480 (SEAT 8"); any other size leaves the menu stock. Not covered yet (each needs a port, not a check): the older VWG11 trains (VW K2158, K0261; Skoda K2129, P2104), another menu framework again; Audi A8 (another widget layer); Porsche (`pgen2high`, `porschehigh`); MHI2Q units.
+The VW page scales its layout to the screen it finds: 1280x640 (VW, Skoda) and 800x480 (SEAT 8"); any other size leaves the menu stock. Not covered yet (each needs a port, not a check): the older VWG11 trains (VW K2158, K0261; Skoda K2129, P2104), another menu framework again; Audi A8 (another widget layer); Porsche POG11 (`porschehigh`) and older POG24 (K4224, K4196: update to K5137); MHI2Q units.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 front-end: a row in Setup MMI, opened and saved a setting in one car (K3663); an item in the main menu, not tried in a car yet.
 - [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the A3 8V (P5089) and A4 B9 generation (K3346) front-end; tested in both cars in December 2026, saving included.
+- [docs/PORSCHE.md](docs/PORSCHE.md): the Porsche PCM front-end (POG24); not tried in a car yet.
 - [docs/SAVING.md](docs/SAVING.md): how the page saves, and why that way.
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW).
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and

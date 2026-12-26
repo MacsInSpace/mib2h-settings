@@ -2,11 +2,12 @@
 # Host test of the Audi card (build/sd_audi) against one car's real lsd.sh, under the unit's shell:
 #   docker run --rm --platform linux/amd64 -v "$PWD":/w:ro -v <dir with that car's lsd.sh and jars>:/lsd:ro \
 #       mib-unit-sim:3 /bin/unit-ksh /w/tests/test_audi_sd.sh <train> <jar name>
-# /lsd holds firmware files, never committed.
+# /lsd holds firmware files, never committed. A third argument names another card made from the same scripts
+# (sd_porsche: no main menu item).
 SH=${SH:-/bin/unit-ksh}
 [ -x "$SH" ] || SH=sh
 SRC=$(cd "$(dirname "$0")/.." && pwd)
-TRAIN=$1 JARNAME=$2
+TRAIN=$1 JARNAME=$2 CARD=${3:-sd_audi}
 T=/tmp/audisd.$$
 PASS=0 FAILS=0
 ok()  { PASS=$((PASS + 1)); }
@@ -20,7 +21,7 @@ setup()
 {
     rm -rf "$T"; mkdir -p "$D/jars" "$T/app/eso/hmi/engdefs" "$T/card"
     cp /lsd/lsd.sh "$D/lsd.sh"; cp /lsd/jars/* "$D/jars/"
-    cp -r "$SRC/build/sd_audi/." "$T/card/"; chmod -R u+w "$T"
+    cp -r "$SRC/build/$CARD/." "$T/card/"; chmod -R u+w "$T"
     echo "Current train = '${1:-$TRAIN}'" > "$T/version.txt"
     (cd "$T/app" && find . -type f -exec cksum {} \;) > "$T/before"
 }
@@ -52,17 +53,21 @@ LOADS=$(grep 'find \$BASE_DIR/lsd/jars' "$D/lsd.sh" | head -1)
 [ -n "$LOADS" ] && ok || bad "jar loop in lsd.sh"
 files; cp "$T/now" "$T/once"
 run install.sh; [ $? -eq 0 ] && files && same_set "$T/once" "$T/now" && ok || bad "install twice = once"
-run page.sh off; [ $? -eq 0 ] && [ -f "$D/mibsettings/OFF" ] && grep -q 'main menu and MMI settings stay factory' "$T/out" && ok || bad "page off"
+run page.sh off; [ $? -eq 0 ] && [ -f "$D/mibsettings/OFF" ] && grep -q 'stay factory from the next start' "$T/out" && ok || bad "page off"
 run install.sh; [ -f "$D/mibsettings/OFF" ] && ok || bad "a reinstall keeps page off"
 # the main menu item: off after an install, one switch for the page and the green menu, kept by a second install
 C="$D/mibsettings/mib-settings.conf"
 grep -q '^MAIN_MENU_ITEM=0$' "$C" && ok || bad "main menu item is off after the install"
+if [ -f "$P/mainmenu_on.sh" ]; then
 here() { sed "s|/mnt/app/|$T/app/|; /^remount /d" "$P/apps/mib-settings-audi.idx" > "$D/mibsettings/apps/mib-settings-audi.idx"; }
 here; run mainmenu_on.sh; [ $? -eq 0 ] && grep -q '^MSET_MAINMENU_OK on' "$T/out" && grep -q '^MAIN_MENU_ITEM=1$' "$C" && ok || { bad "main menu item on"; cat "$T/out"; }
 run install.sh; grep -q '^MAIN_MENU_ITEM=1$' "$C" && ok || bad "a reinstall keeps the main menu item on"
 run status.sh; grep -q '^MAIN_MENU_ITEM=1' "$P/status.txt" && ok || bad "status shows the main menu item"
 here; run mainmenu_off.sh; [ $? -eq 0 ] && grep -q '^MAIN_MENU_ITEM=0$' "$C" && ok || { bad "main menu item off"; cat "$T/out"; }
 grep -q 'mainmenu_on.sh' "$E" && grep -q 'mainmenu_off.sh' "$E" && ok || bad "both in the green menu"
+else
+    [ "$CARD" != sd_audi ] && ok || bad "main menu scripts missing"
+fi
 run page.sh on; [ $? -eq 0 ] && [ ! -f "$D/mibsettings/OFF" ] && ok || bad "page on"
 run status.sh; grep -q 'page: on' "$P/status.txt" && grep -q "MibSettings.jar" "$P/status.txt" && ok || bad "status"
 run uninstall.sh; [ $? -eq 0 ] && stock && ok || { bad "uninstall gives back exactly the files from before"; }
@@ -91,5 +96,5 @@ grep -q 'Mode: check' "$R" && files && same_set "$T/once" "$T/now" && ok || bad 
 rm "$P/CHECK.txt"; touch "$P/UNINSTALL.txt"; swdl
 grep -q '^MSET_UNINSTALL_OK' "$R" && stock && ok || bad "update uninstalls"
 rm -rf "$T"
-echo "audi sd $TRAIN: $PASS passed, $FAILS failed"
+echo "$CARD $TRAIN: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

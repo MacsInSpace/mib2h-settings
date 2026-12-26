@@ -45,6 +45,8 @@ The shell is **pdksh 5.2.14** and the toolbox is small.
   `echo` expands backslashes.
 - **`/tmp` is RAM (`/dev/shmem`): files only, no `mkdir`, no rename.** A lock is a file
   made with `set -C`.
+- `tests/test_rules.sh` runs three linters over every script. `tools/unit_shell_lint.py` and
+  `tools/check_scripts.py` are the same file in mib-cluster-map: change both.
 - `df` output differs between units: pick the line by mount point.
 - `/mnt/system` is tiny. Files go on `/mnt/app`.
 
@@ -108,7 +110,7 @@ patched or not), and no build output (`.class`, `.jar`, `build/`).
 - When something differed between firmwares (a class, a widget id, a size, a signature),
   write it in the pull request, and in
   [RULES_AND_TRAPS](docs/RULES_AND_TRAPS.md) when the next port would hit it too.
-- A file the installer copies is packed by `tools/package_vw.sh` or `package_audi.sh`, and
+- A file the installer copies is packed by `tools/package_vw.sh`, `package_audi.sh` or `package_audi_old.sh`, and
   the card tests take it from the packed card, not from the source folder (a tile picture
   passed its test and was missing from the card).
 - A change to the `.msd` format goes in [spec/MSD.md](spec/MSD.md) in the same pull request.

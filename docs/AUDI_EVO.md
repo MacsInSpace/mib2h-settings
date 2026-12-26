@@ -46,8 +46,12 @@ settings" as its last item, after Settings, with a rocket.
 - No rocket: K1074, K1075, K1083 (their menu uses the spanner itself: gears), and the TT and R8 below. The scene files
   of the other 19 firmwares (66 different ones) pass `TestRocket`: every byte and pixel but ours is unchanged. The test
   needs the files in a folder outside this repository: `MSET_KZB=<folder> system/audi/build.sh ...`.
-- TT and R8 on the newest trains (P5098, P5099, P5124, P5125, P5180, P5181) have the main menu code but no
-  MAINWIZARD scene file. What their main menu shows is unknown; the row in MMI settings is there in any case.
+- **TT and R8** (all 12 AU43x and AU62x trains): the whole MMI is in the driver's display. P5098, P5099, P5124, P5125,
+  P5180, P5181 name an empty scene (`EMPTY.kzb`) for the main menu, so their MENU is drawn somewhere else, not found
+  yet (a photo is needed). The six older ones (K1074, K1075, K1083, K2569, K2588, K3331) still have a scene with the
+  pictures, perhaps a leftover. Don't expect the item to show on any TT or R8 until one has tried it. The row in MMI
+  settings is not affected.
+- So the carousel is certain on 16 of the 28 firmwares (AUG22, AU37x, AU276).
 
 ## How the settings row works
 

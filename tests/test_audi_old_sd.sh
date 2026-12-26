@@ -144,7 +144,7 @@ case "$TRAIN" in MHI2_CN_*)
     run mainmenu_on.sh; [ $? -eq 0 ] && grep -q '^MSET_MAINMENU_OK on' "$T/out" && conf 1 && picture rocket && lean && ok || { bad "main menu item on"; cat "$T/out"; }
     # exactly the two pictures, nothing else in 50 MB
     [ "$(wc -c < "$K")" -eq "$(wc -c < /lsd/content.kzb)" ] && ok || bad "length of the scene file"
-    case "$(wc -c < "$K")" in *53066629) A=42642737 ;; *48350446) A=37874436 ;; *) A=37870983 ;; esac
+    case "$(wc -c < "$K")" in *53066629) A=42642737 ;; *48350446) A=37874436 ;; *47515914) A=37098812 ;; *) A=37870983 ;; esac
     dd if="$K" of="$T/a" bs=1 skip=$A count=18518 2>/dev/null; dd if="$K" of="$T/b" bs=1 skip=$((A + 18522)) count=18518 2>/dev/null
     same "$T/a" "$P/carousel_on.png" && same "$T/b" "$P/carousel.png" && ok || bad "our two pictures, each in its place"
     cp "$K" "$T/k"

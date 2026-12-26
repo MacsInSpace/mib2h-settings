@@ -9,3 +9,5 @@ MHI2_US_AU57x_K3324
 MHI2_US_AU57x_K0538
 MHI2_US_AU57x_K0539
 MHI2_CN_AU57x_K1006
+# The generation before (AUG11): the same jar, checked the same way
+MHI2_ER_AUG11_P0040

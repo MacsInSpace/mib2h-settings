@@ -4,14 +4,14 @@ The A3 (AU37x, read in P5089) is not one of these: its menu software uses the ne
 see AUDI_EVO.md.
 
 Status, 2026-12-26: **works in one car, a K3663_1 with mib-cluster-map 1.2.24**: the page opens from Setup MMI, a setting
-(TEL key) was saved twice and read back. The other eight firmwares are host-tested only. `system/audi-old/` adds an
-"Add-on settings" row at the bottom of Setup MMI that opens our page in the same list. One jar for all nine
-AU57x firmwares we have: `MHI2_ER_AU57x_K3663`, `P3634`, `K2570`, `K2589`, `MHI2_US_AU57x_K3341`, `K3324`, `K0538`,
-`K0539`, `MHI2_CN_AU57x_K1006`. In a car next: the main menu item (below).
+(TEL key) was saved twice and read back. The other nine firmwares are host-tested only. `system/audi-old/` adds an
+"Add-on settings" row at the bottom of Setup MMI that opens our page in the same list. One jar for all ten
+firmwares we have: `MHI2_ER_AU57x_K3663`, `P3634`, `K2570`, `K2589`, `MHI2_US_AU57x_K3341`, `K3324`, `K0538`,
+`K0539`, `MHI2_CN_AU57x_K1006`, and the generation before, `MHI2_ER_AUG11_P0040` (no Android Auto or CarPlay on it). In a car next: the main menu item (below).
 
 ## How it was built (what the plan below turned into)
 
-- `settings.hmi.Activator` (the same class in all nine) returns our subclass of `mibhigh3d.SettingsScreenFactory`;
+- `settings.hmi.Activator` (the same class in all ten) returns our subclass of `mibhigh3d.SettingsScreenFactory`;
   screen 110024 gets the entry and 30 hidden rows **before** it is first shown. Nothing is added to a list on screen.
 - Moving the cursor: `MenuWidgetD4` has no public call for it. It does go to a visible row whose `getSelected()` is 0
   each time a row is shown or hidden, turning to the right page by itself. Our row says so until it has been drawn.
@@ -106,17 +106,17 @@ So the front-end is:
 
 ## Main menu item ("Add-on settings" with a rocket)
 
-Off until switched on; **not tried in a car yet** (2026-12-26). Eight firmwares; not K1006 (China), which uses the object itself.
+Off until switched on; **not tried in a car yet** (2026-12-26). Nine firmwares; not K1006 (China), which uses the object itself.
 
 - The main menu is a 3D scene, `/eso/content.kzb` (48 to 53 MB), drawn by the unit's own engine. It shows only objects
   that are in the scene, by function number, and picks the first layout in the scene that has **exactly** the visible
   items; without one it takes a wrong one. So an item can't be added, and an unused one only fits in some places.
-- The unused one: the roadside assistance call, function 1011. It is in the scene of all nine firmwares and in two sorts
+- The unused one: the roadside assistance call, function 1011. It is in the scene of all ten firmwares and in two sorts
   of layouts, always beside car, telephone, online, navigation, media, radio and sound: with **Info**
   (`mainGroups10.wlc`), and with one of **smartphone, CarPlay, Android Auto** (`mainGroups9AsiaCnASI.wlc`; not in
-  K2570, K2589, K0538, K0539). `MainMenu.java` shows our item only when the car's items are one of these. A car without
+  K2570, K2589, K0538, K0539, P0040). `MainMenu.java` shows our item only when the car's items are one of these. A car without
   navigation, telephone or online therefore keeps its own menu; `MAIN_MENU_NO_ROOM` in the page log lists what it shows.
-- `system.hmi.Activator` (module 0, the same class in all nine) returns `AddonSystemFactory` while the item is on. The
+- `system.hmi.Activator` (module 0, the same class in all ten) returns `AddonSystemFactory` while the item is on. The
   factory builds screen 1; our button takes the place of the car's in the wizard, and in the list the car's conditions
   work on. After each condition `fit()` decides again.
 - A press sends event 131, the one of the menu's own key for Setup MMI, so the car goes to screen 110024 by itself. Our
@@ -125,7 +125,7 @@ Off until switched on; **not tried in a car yet** (2026-12-26). Eight firmwares;
   scene file, 18518 bytes each. Ours (`icons/carousel*.png`, made by `buildtools/carousel_icons.py` from
   `system/audi/icons/rocket.svg`) have the same length and are written in their place with `dd conv=notrunc`.
   The file keeps its length and every other byte.
-- Before that: the length of the file is one of three we know, both pictures have the car's CRC (`gzip -l -v`: these units
+- Before that: the length of the file is one of four we know, both pictures have the car's CRC (`gzip -l -v`: these units
   have no cksum), 1 MB is free, and this unit's `dd` is tried on a small file. The blocks around them are kept in
   `lsd/mibsettings.carousel_before`. After it: read back and compared; if that fails the car's own go back at once.
 - Off, or uninstall, puts the car's pictures back and compares again. A scene file that changed in between (dealer

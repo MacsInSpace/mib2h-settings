@@ -11,8 +11,8 @@ MENU > Settings > MMI settings gets one more row, "Add-on settings". It opens th
 registered an `.msd`, then their groups and settings, in the same menu. A setting opens its
 choices; a press saves through `mset.sh` and shows what the file holds afterwards. Back goes up.
 
-Since 25 December 2026 also in the main menu, **not yet tried in a car**: MENU gets "Add-on settings"
-as its last item, after Settings.
+Since 26 December 2026 also in the main menu if switched on, **not yet tried in a car**: MENU gets "Add-on
+settings" as its last item, after Settings, with a rocket.
 
 ## Main menu item
 
@@ -21,8 +21,8 @@ as its last item, after Settings.
   is built by the factory, then `MainMenu` is added to its `MainWizardController`. No event handling of the
   car is replaced.
 - It sends event 1534, the one of the factory's Settings item. The car then goes to Settings, which starts on
-  screen 1100040, where our page is. A search every 0.1 s (5 s at most) opens the page once that screen is up.
-  If anything fails the user is simply in Settings.
+  screen 1100040, where our page is. Our row there is told by the car when the
+  screen is up (`afterConnected`) and opens the page; after 3 s it is given up. If anything fails the user is simply in Settings.
 - Opened this way, Back on the first list is left to the car. Opened from the row, Back returns to the rows.
 - **Picture.** The menu's pictures are one PNG strip (`iconAtlas.png`) in the Kanzi scene file
   `lsd/kzbs/<skin>/MAINWIZARD_<car>.kzb` (older trains: numbered files): RGBA, cells of 78 x 78 (A3) or
@@ -32,8 +32,20 @@ as its last item, after Settings.
   read and in no table except K1074/K1075: we point the unused entry 11 at it, in memory. On an unknown
   table the gears of Settings are used.
 - Host tests build the real main menu of all 28 firmwares in TRAINS with the jar each one gets.
-- `system/audi/icons/rocket.svg` is our own picture in the same format (not used yet: the strip would have to
-  be replaced or a picture node added while the menu runs, which only a car can show).
+- **Off until switched on**: `MAIN_MENU_ITEM` in `lsd/mibsettings/mib-settings.conf`, set from the page (This menu >
+  Item in the main menu) or the green menu (6 / 7), both through `mset.sh`. Read when the menu is built: restart
+  the unit after a change. "Page off" switches this off too.
+- **Rocket** (`Rocket.java`, our own drawing `system/audi/icons/rocket.svg`): the strip can't be changed while the menu
+  runs, and we never touch the car's scene file. With the item on, a thread copies the scene file to
+  `/dev/shmem/mib-settings-menu.kzb` at the start, writes the two strips again behind it with the rocket in cell 16, and
+  points their two records there. `getKzbPath` of our factory names the copy when the car asks. All of it is gone after
+  a restart. The strips are done row by row, for the 40 MB the menu software has.
+- The copy is used only if it is ready when the car first asks; asked a second time, the car gets its own file. Then,
+  and with any file that isn't exactly as known, the item keeps the spanner. In the page log: `ROCKET_READY`,
+  `ROCKET_GIVEN`, `ROCKET_LATE`, `ROCKET_REFUSED`, `ROCKET_NOT_MADE`.
+- No rocket: K1074, K1075, K1083 (their menu uses the spanner itself: gears), and the TT and R8 below. The scene files
+  of the other 19 firmwares (66 different ones) pass `TestRocket`: every byte and pixel but ours is unchanged. The test
+  needs the files in a folder outside this repository: `MSET_KZB=<folder> system/audi/build.sh ...`.
 - TT and R8 on the newest trains (P5098, P5099, P5124, P5125, P5180, P5181) have the main menu code but no
   MAINWIZARD scene file. What their main menu shows is unknown; the row in MMI settings is there in any case.
 

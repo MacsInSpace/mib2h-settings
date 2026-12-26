@@ -74,10 +74,16 @@ public final class TestMainMenu {
         });
         AbstractWidget.class.getMethod("setHMIService", service).invoke(null, hmi);
 
-        Files.createFile(root.resolve("OFF"));
         AddonSystemFactory f = new AddonSystemFactory(fw);
+        int plain = menu(f.createScreen(MainMenu.SCREEN, 0)).getChildren().size();
+        check(log().contains("MAIN_MENU_OFF") && !SettingsPage.mainMenuOn(), "off until switched on");
+        Path conf = root.resolve("mib-settings.conf");
+        Files.write(conf, "# x\nMAIN_MENU_ITEM=0\n".getBytes());
+        check(!SettingsPage.mainMenuOn(), "0 is off");
+        Files.write(conf, "# x\nMAIN_MENU_ITEM=1\n".getBytes());
+        Files.createFile(root.resolve("OFF"));
         List<?> stock = menu(f.createScreen(MainMenu.SCREEN, 0)).getChildren();
-        check(log().contains("MAIN_MENU_OFF"), "page off: factory main menu");
+        check(stock.size() == plain, "page off: factory main menu, whatever the other switch says");
         Files.delete(root.resolve("OFF"));
         List<?> rear = menu(f.createScreen(MainMenu.SCREEN, 1)).getChildren();
         check(rear.size() == stock.size(), "other terminal untouched");
@@ -133,13 +139,29 @@ public final class TestMainMenu {
         terminal(settings);
         // the settings screen never comes: the car's event is sent, the search ends
         press(ours, 17);
-        check(events.equals(Arrays.asList(1534)) && log().contains("MAIN_MENU_NO_PAGE"), "event sent, search ends: " + events);
+        check(events.equals(Arrays.asList(1534)) && log().contains("MAIN_MENU_NO_PAGE") && !SettingsPage.isWanted(),
+                "event sent, given up: " + events);
         press(ours, 15);
         check(events.size() == 1 && TestAudi.queue.isEmpty(), "other keys do nothing here");
 
         AddonScreenFactory s = new AddonScreenFactory(fw);
         TestAudi.mmi(s, 0);
         SettingsPage p = TestAudi.pageOf(s);
+        // the screen comes up after the press: it tells the page, nothing looks for it
+        p.connected(p.row(-1));
+        TestAudi.run();
+        check(!p.isOpen(), "the screen alone opens nothing");
+        ours.keyPressed(new KeyEvent(null, KeyEvent.KEY_PRESSED, 17, 0));
+        p.connected(p.row(0));
+        check(SettingsPage.isWanted() && !p.isOpen(), "only the row that is always there counts");
+        p.connected(p.row(-1));
+        check(!p.isOpen(), "not while the screen is being put up");
+        TestAudi.run();
+        check(p.isOpen() && !SettingsPage.isWanted() && TestAudi.visibleRows(p) == 1, "opens once the screen is up");
+        TestAudi.key(p.row(0), 15);
+        check(!p.isOpen(), "and closes");
+        events.remove(events.size() - 1);
+        // it was up all the time: opened when the waiting ends
         SettingsPage.onScreenForTest = true;
         press(settings, 17);
         check(events.size() == 2 && !p.isOpen(), "the factory's Settings opens the factory list");
@@ -158,9 +180,55 @@ public final class TestMainMenu {
         TestAudi.key(p.row(-1), 17);
         check(p.isOpen() && TestAudi.key(p.row(0), 15).isConsumed() && !p.isOpen(), "opened from the row: Back stays there");
         check(new de.audi.tghu.system.hmi.Activator() != null, "system activator loads");
+        // @ROCKET@ begin
+        paths(f);
+        // @ROCKET@ end
         System.out.println("AUDI_MAIN_MENU_PASS " + TestAudi.checks + " factory items " + stock.size());
         System.exit(0);
     }
+
+    // @ROCKET@ begin
+    static void set(Object on, Class<?> in, String field, Object value) throws Exception {
+        Field x = in.getDeclaredField(field);
+        x.setAccessible(true);
+        x.set(on, value);
+    }
+
+    static String ask(AddonSystemFactory f, Object id) throws Exception {
+        return id instanceof String ? (String) AddonSystemFactory.class.getMethod("getKzbPath", String.class).invoke(f, id)
+                : (String) AddonSystemFactory.class.getMethod("getKzbPath", int.class, int.class).invoke(f, id, 0);
+    }
+
+    /** What the car is told when it asks for its scene file. */
+    static void paths(AddonSystemFactory f) throws Exception {
+        Class<?> impl = Class.forName("de.esolutions.hmi.widgets.audi.evo.high.HMITerminalImplMIB2High");
+        Object terminal = empty(impl);
+        Field helper = de.esolutions.hmi.widgets.audi.base.HMITerminalImpl.class.getDeclaredField("kzbMappingHelper");
+        boolean named = helper.getType().getMethod("get", int.class).getReturnType() == String.class;
+        Object menu = named ? (Object) "MAINWIZARD_AU370.kzb" : (Object) Integer.valueOf(124);
+        Object other = named ? (Object) "SEAT.kzb" : (Object) Integer.valueOf(7);
+        helper.setAccessible(true);
+        helper.set(terminal, Proxy.newProxyInstance(TestMainMenu.class.getClassLoader(), new Class<?>[] {helper.getType()},
+                (p, m, a) -> m.getName().equals("get") ? ((Integer) a[0] == 9 ? menu : other) : null));
+        Hmi.service = (de.audi.atip.hmi.HMIService) Proxy.newProxyInstance(TestMainMenu.class.getClassLoader(),
+                new Class<?>[] {de.audi.atip.hmi.HMIService.class}, (p, m, a) -> m.getName().equals("getHMITerminal") ? terminal : null);
+        Rocket.root = "/mnt/app/eso/hmi/lsd/kzbs";
+        set(null, Rocket.class, "factory", null);
+        String own = ask(f, menu);
+        check(own.endsWith(".kzb") && !own.contains("shmem"), "switched off: the car's own answer: " + own);
+        set(null, Rocket.class, "factory", f);
+        check(!ask(f, other).contains("shmem"), "other scene files are not ours");
+        for (int round = 0; round < 3; round++) {
+            set(null, Rocket.class, "asked", false);
+            set(null, Rocket.class, "given", false);
+            set(null, Rocket.class, "madeFor", round == 0 ? null : round == 1 ? "another car's" : own);
+            String first = ask(f, menu);
+            check(round == 2 ? first.equals(Rocket.fromRoot()) : first.equals(own), "round " + round + ": " + first);
+            check(ask(f, menu).equals(own) && ask(f, menu).equals(own), "asked again: the car's own file, for good");
+        }
+        check(log().contains("ROCKET_LATE") && log().contains("ROCKET_GIVEN") && log().contains("ROCKET_REFUSED"), "said so in the log");
+    }
+    // @ROCKET@ end
 
     /** Older firmwares don't have it. */
     static Object lockable(MenuItemController item) throws Exception {

@@ -10,7 +10,29 @@ public class AddonSystemFactory extends SystemScreenFactory {
     public AddonSystemFactory(IFrameworkAccess framework) {
         super(framework);
         Hmi.use(framework);
+        if (SettingsPage.mainMenuOn()) {
+            Rocket.start(this);
+        }
     }
+
+    // @KZB@ int begin: scene files have a number
+    public String getKzbPath(int id, int terminal) {
+        return Rocket.path(id, terminal, super.getKzbPath(id, terminal));
+    }
+
+    String factoryKzbPath(int id) {
+        return super.getKzbPath(id, 0);
+    }
+    // @KZB@ end
+    // @KZB@ String begin: scene files have a name
+    public String getKzbPath(String id) {
+        return Rocket.path(id, 0, super.getKzbPath(id));
+    }
+
+    String factoryKzbPath(String id) {
+        return super.getKzbPath(id);
+    }
+    // @KZB@ end
 
     protected Screen createScreen(int id, int terminal) {
         Screen screen = super.createScreen(id, terminal);

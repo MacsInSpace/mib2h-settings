@@ -22,11 +22,15 @@ final class Hmi {
         }
     }
 
-    static void later(Runnable r, long ms) {
-        if (service == null) {
+    static HMIService service() {
+        if (service == null && framework != null) {
             use(framework);
         }
-        service.getEventDispatcher().postEvent(new RunnableEvent(r), ms);
+        return service;
+    }
+
+    static void later(Runnable r, long ms) {
+        service().getEventDispatcher().postEvent(new RunnableEvent(r), ms);
     }
 
     static void later(Runnable r) {

@@ -31,6 +31,10 @@ vw, h, out, pkg, skin = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pa
 text_status = b'getTextStatus' in zipfile.ZipFile(sys.argv[6]).read('de/audi/atip/hmi/view/AbstractScreenFactory.class')
 # only the newer firmwares lock menu items while driving (and in a menu of older ones there is nothing to copy)
 lockable = b'setLockable' in zipfile.ZipFile(sys.argv[6]).read('de/esolutions/hmi/widgets/audi/evo/widgets/menu/MenuItemController.class')
+names = zipfile.ZipFile(sys.argv[6]).namelist(); lookup = 'de/audi/tghu/hmi/evo/IKzbMappingHelper.class'
+# how the car looks up its scene files: by number, by name, or (K1074, K1075, K1083) not at all: then no rocket
+kzb = 'none' if lookup not in names else 'String' if b'(I)Ljava/lang/String;' in zipfile.ZipFile(sys.argv[6]).read(lookup) else 'int'
+print('SCENE_FILES by', {'String': 'name', 'int': 'number', 'none': 'nothing: no rocket'}[kzb])
 print('LOCKABLE', 'yes' if lockable else 'no')
 print('TEXT_STATUS', 'yes' if text_status else 'no (overrides left out)')
 d = out / 'org/mibsettings/audi'; d.mkdir(parents=True)
@@ -50,9 +54,10 @@ for n in ('Msd', 'MsdSetting', 'Pages', 'Saver', 'Setting', 'UiLog'):
     (d / (n + '.java')).write_text(s)
 mark = '// @LOCKABLE@ (only firmwares that have it)'
 for f in (h / 'src/org/mibsettings/audi').glob('*.java'):
+    if f.name == 'Rocket.java' and kzb == 'none': continue
     s = f.read_text()
     if s.count(mark) != (f.name == 'MainMenu.java'): sys.exit('FAIL: lock mark in ' + f.name)
-    (d / f.name).write_text(s.replace(mark, 'setLockable(settings.isLockable());' if lockable else ''))
+    (d / f.name).write_text(s.replace(mark, 'setLockable(settings.isLockable());' if lockable else '').replace('@KZB@', kzb))
 for n, as_, to in (('Activator', 'Activator', 'de/audi/tghu/settings/hmi'), ('AddonScreenFactory',) * 2 + ('org/mibsettings/audi',),
                    ('SystemActivator', 'Activator', 'de/audi/tghu/system/hmi'), ('AddonSystemFactory',) * 2 + ('org/mibsettings/audi',)):
     t = out / to; t.mkdir(parents=True, exist_ok=True)
@@ -60,8 +65,18 @@ for n, as_, to in (('Activator', 'Activator', 'de/audi/tghu/settings/hmi'), ('Ad
     block = re.compile(r'\n[ \t]*// @TEXTSTATUS@ begin.*?// @TEXTSTATUS@ end[^\n]*', re.S)
     if n.startswith('Addon') and len(block.findall(s)) != 1: sys.exit('FAIL: text status block not found once')
     s = block.sub('', s) if not text_status else re.sub(r'[ \t]*// @TEXTSTATUS@ (begin|end)[^\n]*\n', '', s)
+    ways = re.compile(r'[ \t]*// @KZB@ (\w+) begin[^\n]*\n(.*?)[ \t]*// @KZB@ end\n', re.S)
+    if len(ways.findall(s)) != (2 if n == 'AddonSystemFactory' else 0): sys.exit('FAIL: scene file block in ' + n)
+    start = re.compile(r'\n[ \t]*if \(SettingsPage.mainMenuOn\(\)\) \{\n[ \t]*Rocket.start\(this\);\n[ \t]*\}')
+    if n == 'AddonSystemFactory' and len(start.findall(s)) != 1: sys.exit('FAIL: rocket start in ' + n)
+    if kzb == 'none': s = start.sub('', s)
+    s = ways.sub(lambda m: m.group(2) if m.group(1) == kzb else '', s)
     (t / (as_ + '.java')).write_text(s)
 PY
+ROCKET=no; [ -f "$W/src/org/mibsettings/audi/Rocket.java" ] && ROCKET=yes
+if [ $ROCKET = yes ]; then
+    python3 -I "$H/buildtools/rocket_data.py" "$H/icons" "$W/src/org/mibsettings/audi/RocketData.java"
+fi
 find "$W/src" -name '*.java' > "$W/sources"
 javac --release 8 -g:none -Xlint:-options -nowarn -cp "$STOCK" -d "$W/raw" @"$W/sources"
 javac -nowarn -cp "$CP" -d "$W/tools" "$H"/buildtools/*.java "$VW/buildtools/RefCheck.java" "$VW/buildtools/Verify.java"
@@ -86,7 +101,14 @@ for m in settings system; do
     mkdir -p "$W/fake/$m"
     sed "s/@PKG@/$PKG/; s/tghu.settings/tghu.$m/" "$H/test/fake/FontFactory.java" > "$W/fake/$m/FontFactory.java"
 done
-javac -g -nowarn -cp "$W/MibSettings.jar:$STOCK" -d "$W/tests" "$H"/test/org/mibsettings/audi/*.java "$W"/fake/*/FontFactory.java
+mkdir "$W/testsrc"; cp "$H"/test/org/mibsettings/audi/*.java "$W/testsrc/"
+if [ $ROCKET = no ]; then
+    rm "$W/testsrc/TestRocket.java"
+    sed '/@ROCKET@ begin/,/@ROCKET@ end/d' "$H/test/org/mibsettings/audi/TestMainMenu.java" > "$W/testsrc/TestMainMenu.java"
+fi
+javac -g -nowarn -cp "$W/MibSettings.jar:$STOCK" -d "$W/tests" "$W"/testsrc/*.java "$W"/fake/*/FontFactory.java
 java -Xverify:all -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK" org.mibsettings.audi.TestAudi
 java -Xverify:all -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK" org.mibsettings.audi.TestMainMenu
+# MSET_KZB: a folder with the car's scene files (never in this repo). Without it only our own part of the picture is checked.
+[ $ROCKET = no ] || java -Xmx40m -Xverify:all -Dmset.repo="$REPO" -Dmset.kzb="${MSET_KZB:-}" -cp "$W/tests:$W/MibSettings.jar:$STOCK" org.mibsettings.audi.TestRocket
 echo "AUDI_BUILD_OK $CAR $TRAIN"

@@ -5,7 +5,10 @@ import de.audi.atip.hmi.view.Screen;
 import de.esolutions.hmi.widgets.audi.base.AbstractWidget;
 import de.esolutions.hmi.widgets.audi.evo.widgets.menu.MenuController;
 import de.esolutions.hmi.widgets.audi.evo.widgets.menu.MenuItemController;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.List;
 import java.util.Vector;
 
@@ -44,11 +47,40 @@ final class SettingsPage {
     /** Opened from the main menu: Back at the top goes back there, not to the factory rows. */
     private boolean fromMainMenu;
     static boolean onScreenForTest;
+    private static boolean wanted;
     /** Goes up with every change of what the rows mean: a press queued before it is dropped. */
     private int generation;
 
     static boolean switchedOff() {
         return new File(offSwitch).exists() || new File(new File(appsDir).getParentFile(), "OFF").exists();
+    }
+
+    /** The item in the main menu is a choice of its own, off until switched on. */
+    static boolean mainMenuOn() {
+        File file = new File(new File(appsDir).getParentFile(), "mib-settings.conf");
+        if (switchedOff() || !file.isFile()) {
+            return false;
+        }
+        BufferedReader in = null;
+        try {
+            in = new BufferedReader(new FileReader(file));
+            for (String line = in.readLine(); line != null; line = in.readLine()) {
+                if (line.trim().equals("MAIN_MENU_ITEM=1")) {
+                    return true;
+                }
+            }
+        } catch (IOException error) {
+            UiLog.log("MAIN_MENU_SWITCH", error);
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (IOException ignored) {
+                // read already
+            }
+        }
+        return false;
     }
 
     /** Adds our rows to the screen; null (screen untouched) when switched off or when it isn't as expected. */
@@ -227,6 +259,26 @@ final class SettingsPage {
         choosingKey = ((MsdSetting) setting).key();
         choosingRow = i;
         showChoices();
+    }
+
+    /** The main menu item was pressed: open the page as soon as its screen is up. false: no longer. */
+    static void want(boolean yes) {
+        wanted = yes;
+    }
+
+    static boolean isWanted() {
+        return wanted;
+    }
+
+    void connected(Row row) {
+        if (row == entry && wanted) {
+            wanted = false;
+            Hmi.later(new Runnable() {
+                public void run() {
+                    openFromMainMenu();
+                }
+            });
+        }
     }
 
     boolean onScreen() {

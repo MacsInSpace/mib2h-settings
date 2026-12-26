@@ -18,10 +18,16 @@ cp "$A/install.sh" "$A/uninstall.sh" "$A/status.sh" "$A/TRAINS" "$A/README.txt" 
 # the same switch as on VW, only the name of the screen differs
 sed 's/no Add-on settings tile from the next start/main menu and MMI settings stay factory from the next start/' "$V/page.sh" > "$O/page.sh"
 grep -q 'main menu and MMI settings stay factory' "$O/page.sh" || { echo "page.sh changed"; exit 1; }
-cp "$V/GEM/mib-settings.esd" "$O/GEM/"
+cp "$A/mainmenu.sh" "$A/mainmenu_on.sh" "$A/mainmenu_off.sh" "$O/"
+{ sed 's/Restart the unit after 2 to 5/Restart the unit after 2 to 7/' "$V/GEM/mib-settings.esd"; for x in "on:6. Main menu item on (test)" "off:7. Main menu item off"; do
+    printf '\nscript\n    value   sys 1 0x0100 "/fs/sda0/MibSettings/mainmenu_%s.sh"\n    label   "%s"\n' "${x%%:*}" "${x#*:}"
+done; } > "$O/GEM/mib-settings.esd"
+grep -q 'after 2 to 7' "$O/GEM/mib-settings.esd" || { echo "green menu text changed"; exit 1; }
 cp "$V/final/finalScript.sh" "$V/final/update_run.sh" "$O/final/"
 cp "$R/apps/mib-cluster-map.msd" "$O/apps/"
 python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
+cp "$R/apps/mib-settings-audi.msd" "$O/apps/"
+python3 "$R/tools/msd.py" "$R/apps/mib-settings-audi.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
 cp "$R/core/sh/mset.sh" "$O/"
 M="$O/to uninstall, move this file up one folder"
 mkdir -p "$M"

@@ -12,7 +12,7 @@ import java.util.Vector;
 /**
  * "Add-on settings" in the car's main menu (the carousel), after the factory items. It sends the event of the
  * factory's own Settings item, so the car goes where it always goes: Settings starts on MMI settings, the screen our
- * page is on. The page is opened there as soon as that screen is up.
+ * page is on. The page is opened there as soon as that screen is up. Off until switched on (SettingsPage.mainMenuOn).
  */
 final class MainMenu extends MenuItemController {
     static final int SCREEN = 46;
@@ -24,13 +24,12 @@ final class MainMenu extends MenuItemController {
     /**
      * The car's strip of menu pictures has a spanner (cell 16) that no item uses: Audi's table (item number -> picture,
      * background) leaves it out. Our item borrows entry 11 (a night road), which no item uses either. Only the table in
-     * memory changes. The background is the one of Settings.
+     * memory changes. The background is the one of Settings. Rocket draws a rocket over the spanner where it can.
      */
     static final int ENTRY = 11;
     static final int SPANNER = 16;
-    /** Looks for the settings screen this often (ms), this many times. */
-    static final long STEP = 100L;
-    static final int STEPS = 50;
+    /** ms */
+    static final long GIVE_UP = 3000L;
 
     static SettingsPage page;
     private static int number;
@@ -38,7 +37,7 @@ final class MainMenu extends MenuItemController {
     /** false: the menu is as the factory made it. */
     static boolean attach(Screen screen) {
         try {
-            if (SettingsPage.switchedOff()) {
+            if (!SettingsPage.mainMenuOn()) {
                 UiLog.log("MAIN_MENU_OFF the main menu stays factory");
                 return false;
             }
@@ -139,29 +138,32 @@ final class MainMenu extends MenuItemController {
 
     public void keyPressed(KeyEvent event) {
         boolean press = event.getKeyCode() == PRESS;
+        if (press) {
+            SettingsPage.want(true);
+        }
         super.keyPressed(event);
         if (press) {
             try {
-                look(++number, 0);
+                giveUpLater(++number);
             } catch (Throwable error) {
                 // the car opens its settings all the same
+                SettingsPage.want(false);
                 UiLog.log("MAIN_MENU_JUMP_FAILED", error);
             }
         }
     }
 
-    /** A newer press ends an older search. */
-    private static void look(final int press, final int step) {
+    /** The settings screen tells our page when it is up. Once, later: was it up all the time, or did it not come? */
+    private static void giveUpLater(final int press) {
         Hmi.later(new Runnable() {
             public void run() {
                 try {
-                    if (press != number) {
+                    if (press != number || !SettingsPage.isWanted()) {
                         return;
                     }
+                    SettingsPage.want(false);
                     if (page != null && page.onScreen()) {
                         page.openFromMainMenu();
-                    } else if (step < STEPS) {
-                        look(press, step + 1);
                     } else {
                         UiLog.log("MAIN_MENU_NO_PAGE the settings screen did not come up");
                     }
@@ -169,6 +171,6 @@ final class MainMenu extends MenuItemController {
                     UiLog.log("MAIN_MENU_JUMP_FAILED", error);
                 }
             }
-        }, STEP);
+        }, GIVE_UP);
     }
 }

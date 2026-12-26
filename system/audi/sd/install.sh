@@ -103,6 +103,11 @@ if [ -f "$HERE/mset.sh" ]; then
     chmod 755 "$MSET/mset.sh" 2>/dev/null
     say "Setter: $MSET/mset.sh (the page can save)"
 fi
+# the page's own settings: everything off; the owner's choices stay on a second install
+if [ ! -f "$MSET/mib-settings.conf" ]; then
+    { echo "# mib-settings: the page's own settings"; echo "MAIN_MENU_ITEM=0"; } > "$MSET/mib-settings.conf"
+    grep -q '^MAIN_MENU_ITEM=0' "$MSET/mib-settings.conf" || { rm -f "$MSET/mib-settings.conf"; fail "could not write $MSET/mib-settings.conf"; }
+fi
 if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then
     sed "s|\"/fs/sda0/MibSettings/|\"$HERE/|g" "$ESD_SRC" > "$ESD.mset_new" || fail "could not write $ESD.mset_new"
     if grep -q "\"$HERE/status.sh\"" "$ESD.mset_new"; then
@@ -126,6 +131,7 @@ done_ro
 say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit, then open MENU > Settings > MMI settings: \"Add-on settings\" is the last row."
+say "Main menu item (a test, off): Add-on settings > This menu > Item in the main menu, then restart."
 say "To keep the factory menu: green menu > MibSettings > Page off, then restart."
 say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

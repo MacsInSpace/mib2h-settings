@@ -54,6 +54,15 @@ files; cp "$T/now" "$T/once"
 run install.sh; [ $? -eq 0 ] && files && same_set "$T/once" "$T/now" && ok || bad "install twice = once"
 run page.sh off; [ $? -eq 0 ] && [ -f "$D/mibsettings/OFF" ] && grep -q 'main menu and MMI settings stay factory' "$T/out" && ok || bad "page off"
 run install.sh; [ -f "$D/mibsettings/OFF" ] && ok || bad "a reinstall keeps page off"
+# the main menu item: off after an install, one switch for the page and the green menu, kept by a second install
+C="$D/mibsettings/mib-settings.conf"
+grep -q '^MAIN_MENU_ITEM=0$' "$C" && ok || bad "main menu item is off after the install"
+here() { sed "s|/mnt/app/|$T/app/|; /^remount /d" "$P/apps/mib-settings-audi.idx" > "$D/mibsettings/apps/mib-settings-audi.idx"; }
+here; run mainmenu_on.sh; [ $? -eq 0 ] && grep -q '^MSET_MAINMENU_OK on' "$T/out" && grep -q '^MAIN_MENU_ITEM=1$' "$C" && ok || { bad "main menu item on"; cat "$T/out"; }
+run install.sh; grep -q '^MAIN_MENU_ITEM=1$' "$C" && ok || bad "a reinstall keeps the main menu item on"
+run status.sh; grep -q '^MAIN_MENU_ITEM=1' "$P/status.txt" && ok || bad "status shows the main menu item"
+here; run mainmenu_off.sh; [ $? -eq 0 ] && grep -q '^MAIN_MENU_ITEM=0$' "$C" && ok || { bad "main menu item off"; cat "$T/out"; }
+grep -q 'mainmenu_on.sh' "$E" && grep -q 'mainmenu_off.sh' "$E" && ok || bad "both in the green menu"
 run page.sh on; [ $? -eq 0 ] && [ ! -f "$D/mibsettings/OFF" ] && ok || bad "page on"
 run status.sh; grep -q 'page: on' "$P/status.txt" && grep -q "MibSettings.jar" "$P/status.txt" && ok || bad "status"
 run uninstall.sh; [ $? -eq 0 ] && stock && ok || { bad "uninstall gives back exactly the files from before"; }

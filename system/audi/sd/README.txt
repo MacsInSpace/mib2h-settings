@@ -1,12 +1,19 @@
-mib-settings, Audi test build. NOT YET TRIED IN A CAR.
+mib-settings for Audi, test build.
 Made for the 28 Audi firmwares in the file TRAINS (install.sh refuses every other).
+The page in MMI settings works in cars (P5089, K3346). The item in the main menu is NEW,
+NOT YET TRIED IN A CAR, and off until you switch it on.
 
 What it does
-  MENU gets one more item after Settings: "Add-on settings", with a spanner. It opens the
-  settings of the mods that registered some (here: mib-cluster-map). Turn and press to choose,
-  Back to go back. The same page is also in MENU > Settings > MMI settings, bottom row.
+  MENU > Settings > MMI settings, bottom row "Add-on settings": the settings of the mods that
+  registered some (here: mib-cluster-map). Turn and press to choose, Back to go back.
+  Switched on, MENU itself also gets "Add-on settings" after Settings, with a rocket (a
+  spanner or gears where the rocket can't be used).
   One file is added to the unit (lsd/jars/MibSettings.jar), plus a small folder beside it and a
   green menu screen. lsd.sh, the factory software and its pictures are not changed.
+
+Switch the main menu item on or off
+  Add-on settings > This menu > Item in the main menu, or green menu > MibSettings > 6 / 7.
+  Restart the unit after it.
 
 Install (software update)
   Park, engine running or charger on. Copy everything in the package to the root of a FAT32
@@ -22,15 +29,17 @@ Check or uninstall with the card
 
 Green menu > MibSettings
   1. Status / 2. Install / 3. Uninstall / 4. Page off (factory menu) / 5. Page on
-  Restart after 2 to 5.
+  6. Main menu item on (test) / 7. Main menu item off
+  Restart after 2 to 7.
 
 SSH, if the menu ever does not come up
   mount -uw /mnt/app ; rm /mnt/app/eso/hmi/lsd/jars/MibSettings.jar ; mount -ur /mnt/app
   and restart. That one file is the whole change to the menu software.
 
-Please report
+Please report (with the main menu item on, after a restart)
   1. A photo of MENU with "Add-on settings" selected, and one with another item selected.
-  2. Press it. Did the page open? For how long was the Settings list there first?
+     Is it a rocket or a spanner?
+  2. Press it. Did the page open?
   3. Press Back on the first list. Are you back in MENU? Then open Settings: is it complete?
   4. MENU > Settings > MMI settings > Add-on settings: does it still work, with Back?
   5. Then green menu > 1. Status, and send status.txt.

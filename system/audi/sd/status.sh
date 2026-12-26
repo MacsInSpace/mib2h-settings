@@ -18,7 +18,10 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     ls -l "$HERE"/MibSettings-*.jar 2>&1
     echo "--- loaded by the running menu software (its command line)"
     J9LINE=$(pidin ar 2>/dev/null | grep 'lsd[.]jxe' | grep Xbootclasspath)
-    if [ -z "$J9LINE" ]; then
+    if [ -z "$J9LINE" ] && [ -s /tmp/mib-settings-ui.log ]; then
+        # pidin cuts long command lines on some units (A4 K3346); /tmp is empty at every start
+        echo "MibSettings.jar loaded: yes (it wrote its log since the last start)"
+    elif [ -z "$J9LINE" ]; then
         echo "MibSettings.jar loaded: unknown (no menu software line from pidin)"
     elif echo "$J9LINE" | grep -q 'MibSettings[.]jar'; then
         echo "MibSettings.jar loaded: yes"
@@ -31,6 +34,9 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     tail -8 /tmp/mib-settings.log 2>/dev/null || echo "(none this start)"
     echo "--- page switch (green menu Page off / Page on)"
     if [ -f "$LSD_DIR/mibsettings/OFF" ]; then echo "page: OFF (factory menu)"; else echo "page: on"; fi
+    echo "--- main menu item (0 = off)"
+    grep "^MAIN_MENU_ITEM=" "$LSD_DIR/mibsettings/mib-settings.conf" 2>&1
+    ls -l /dev/shmem/mib-settings-menu.kzb 2>/dev/null
     echo "--- page log (/tmp/mib-settings-ui.log)"
     cat /tmp/mib-settings-ui.log 2>&1
 } > "$OUT" 2>&1

@@ -16,7 +16,7 @@ public class AddonScreenFactory extends SettingsScreenFactory {
 
     public AddonScreenFactory(IFrameworkAccess framework) {
         super(framework);
-        Hmi.service = framework.getHMIService();
+        Hmi.use(framework);
     }
 
     protected Screen createScreen(int id, int terminal) {
@@ -25,6 +25,7 @@ public class AddonScreenFactory extends SettingsScreenFactory {
             SettingsPage added = SettingsPage.attach(screen);
             if (added != null) {
                 page = added;
+                MainMenu.page = added;
             }
         }
         return screen;

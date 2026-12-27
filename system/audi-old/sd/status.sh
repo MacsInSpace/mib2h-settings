@@ -43,6 +43,10 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     tail -8 /tmp/mib-settings.log 2>/dev/null || echo "(none this start)"
     echo "--- page switch (green menu Page off / Page on)"
     if [ -f "$LSD_DIR/mibsettings/OFF" ]; then echo "page: OFF (factory list)"; else echo "page: on"; fi
+    echo "--- main menu item"
+    grep "^MAIN_MENU_ITEM=" "$LSD_DIR/mibsettings/mib-settings.conf" 2>&1
+    sh "$HERE/carousel.sh" check 2>&1
+    ls -l "${MSET_TEST_APP:-/mnt/app}/eso/content.kzb" 2>&1
     echo "--- registered apps"
     ls -l "$LSD_DIR/mibsettings/apps" 2>&1
     echo "--- green menu screen"

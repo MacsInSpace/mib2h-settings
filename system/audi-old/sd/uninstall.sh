@@ -36,6 +36,15 @@ if [ -z "${MSET_TEST_APP:-}" ] && [ ! -w "$HERE" ]; then mount -uw "${HERE%/*}" 
 say "mib-settings uninstall  $(date 2>/dev/null)"
 [ -r "$LSD" ] || fail "missing $LSD"
 N=$(grep -c "$MARK" "$LSD")
+# first the car's own pictures in the main menu file; what goes wrong there is said and never stops the rest
+CAROUSEL=$LSD_DIR/mibsettings/carousel.sh
+[ -f "$CAROUSEL" ] || CAROUSEL=$HERE/carousel.sh
+if [ -f "$CAROUSEL" ]; then
+    LAST=$(sh "$CAROUSEL" restore 2>&1)
+    RC=$?
+    if [ -n "$LAST" ]; then say "Main menu picture: $LAST"; fi
+    if [ $RC -ne 0 ]; then say "(The page and its item are removed all the same.)"; fi
+fi
 app_rw || fail "could not make $APP writable"
 WRITABLE=1
 if [ "$N" -gt 0 ]; then

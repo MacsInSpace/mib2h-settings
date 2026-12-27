@@ -28,6 +28,11 @@ partition takes a test write, there is room, the files are what we expect. Then 
 what will change, prove the copy, write to a temporary file, put it in place and read it
 back. A failure before the write leaves the unit as it was and says so.
 
+One of the car's own files too big to copy (`carousel.sh`: two pictures in 50 MB) is only
+written in place when its length and the checksum of the bytes to be replaced are known, those
+bytes are kept outside our folder, this unit's `dd` has just been tried on a small file, and
+the result is read back. What comes back wrong is undone at once, and the uninstall undoes it.
+
 ### 2. Everything you add, the uninstall removes
 
 It must work from any half-installed state, and never remove a file that `lsd.sh` still
@@ -110,7 +115,7 @@ patched or not), and no build output (`.class`, `.jar`, `build/`).
 - When something differed between firmwares (a class, a widget id, a size, a signature),
   write it in the pull request, and in
   [RULES_AND_TRAPS](docs/RULES_AND_TRAPS.md) when the next port would hit it too.
-- A file the installer copies is packed by `tools/package_vw.sh`, `package_audi.sh` or `package_audi_old.sh`, and
+- A file the installer copies is packed by `tools/package_vw.sh`, `package_audi.sh`, `package_audi_old.sh` or `package_porsche.sh`, and
   the card tests take it from the packed card, not from the source folder (a tile picture
   passed its test and was missing from the card).
 - A change to the `.msd` format goes in [spec/MSD.md](spec/MSD.md) in the same pull request.

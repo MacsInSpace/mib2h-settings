@@ -1,0 +1,5 @@
+# One line per build: name, train, and the sha256 of the factory Activator, pgen2high/SettingsScreenFactory and
+# pgen2high/SettingsScreenBag1 it was read against (classes converted with luka-dev/jxe2jar at 9eeb45bb).
+# K5136 (US) has the classes of K5137: the same jar. K4224 and K4196 have an older list (no setVisibleByDropDown) and
+# an official update to K5137: not built.
+k5137 MHI2_ER_POG24_K5137 6ef64ad202322328d67d42f5e832f226265b7b0de7249f282cfcd4b0d9cb9680 913773b0b6972a20e08189ba7afceffa2da420af28cd9469965f94596744d6be c159267b669c5ec0dbeda466972d8bf3108a9a661093301f35d20cc4db24f531

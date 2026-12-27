@@ -1,6 +1,6 @@
 #!/bin/sh
 # Host test of the Audi A6/A7 C7.5 card (build/sd_audi_old) against one car's real lsd.sh, under the unit's shell:
-#   docker run --rm --platform linux/amd64 -v "$PWD":/w:ro -v <dir with that car's lsd.sh and jars/>:/lsd:ro \
+#   docker run --rm --platform linux/amd64 -v "$PWD":/w:ro -v <dir with that car's lsd.sh, jars/ and content.kzb>:/lsd:ro \
 #       [-v <mib-cluster-map's scripts folder>:/cm:ro] mib-unit-sim:3 /bin/unit-ksh /w/tests/test_audi_old_sd.sh <train>
 # /lsd holds firmware files, never committed.
 SH=${SH:-/bin/unit-ksh}
@@ -17,9 +17,15 @@ P="$T/card/MibSettings"
 B="$D/lsd.sh.before_MibSettings"
 E="$T/app/eso/hmi/engdefs/mib-settings.esd"
 R="$P/update_result.txt"
+K="$T/app/eso/content.kzb"
+C="$D/mibsettings/mib-settings.conf"
+O="$D/mibsettings.carousel_before"
 setup()
 {
     rm -rf "$T"; mkdir -p "$D/jars" "$T/app/eso/hmi/engdefs" "$T/card"
+    cp /lsd/content.kzb "$K"
+    # the settings files name /mnt/app
+    rm -f /mnt/app; ln -s "$T/app" /mnt/app
     cp /lsd/lsd.sh "$D/lsd.sh"; cp /lsd/jars/* "$D/jars/"
     cp -r "$SRC/build/sd_audi_old/." "$T/card/"; chmod -R u+w "$T"
     echo "Current train = '${1:-$TRAIN}'" > "$T/version.txt"
@@ -124,7 +130,59 @@ files; cp "$T/now" "$T/once"; touch "$P/CHECK.txt"; swdl
 grep -q 'Mode: check' "$R" && files && same_set "$T/once" "$T/now" && ok || bad "CHECK changes nothing"
 rm "$P/CHECK.txt"; touch "$P/UNINSTALL.txt"; swdl
 grep -q '^MSET_UNINSTALL_OK' "$R" && stock && ok || bad "update uninstalls"
+
+# the main menu item and its picture in the 3D scene file
+conf() { [ "$(grep '^MAIN_MENU_ITEM=' "$C")" = "MAIN_MENU_ITEM=$1" ]; }
+picture() { MSET_TEST_APP="$T/app" $SH "$P/carousel.sh" check | grep -q ": $1\$"; }
+lean() { [ -z "$(ls "$D"/*.dd_probe "$C.mset_new" /tmp/mset_carousel.* 2>/dev/null)" ]; }
+setup; run install.sh
+conf 0 && same "$K" /lsd/content.kzb && ok || bad "off after the install, scene file untouched"
+case "$TRAIN" in MHI2_CN_*)
+    run mainmenu_on.sh; [ $? -ne 0 ] && conf 0 && same "$K" /lsd/content.kzb && ok || { bad "China: the car uses that picture itself"; cat "$T/out"; } ;;
+*)
+    picture stock && ok || bad "the car's own pictures are known"
+    run mainmenu_on.sh; [ $? -eq 0 ] && grep -q '^MSET_MAINMENU_OK on' "$T/out" && conf 1 && picture rocket && lean && ok || { bad "main menu item on"; cat "$T/out"; }
+    # exactly the two pictures, nothing else in 50 MB
+    [ "$(wc -c < "$K")" -eq "$(wc -c < /lsd/content.kzb)" ] && ok || bad "length of the scene file"
+    case "$(wc -c < "$K")" in *53066629) A=42642737 ;; *48350446) A=37874436 ;; *47515914) A=37098812 ;; *) A=37870983 ;; esac
+    dd if="$K" of="$T/a" bs=1 skip=$A count=18518 2>/dev/null; dd if="$K" of="$T/b" bs=1 skip=$((A + 18522)) count=18518 2>/dev/null
+    same "$T/a" "$P/carousel_on.png" && same "$T/b" "$P/carousel.png" && ok || bad "our two pictures, each in its place"
+    cp "$K" "$T/k"
+    dd if=/lsd/content.kzb of="$T/k" bs=1 skip=$A seek=$A count=18518 conv=notrunc 2>/dev/null
+    dd if=/lsd/content.kzb of="$T/k" bs=1 skip=$((A + 18522)) seek=$((A + 18522)) count=18518 conv=notrunc 2>/dev/null
+    same "$T/k" /lsd/content.kzb && ok || bad "nothing but the two pictures changed"
+    run status.sh; grep -q '^MAIN_MENU_ITEM=1' "$P/status.txt" && grep -q 'main menu pictures: rocket' "$P/status.txt" && ok || bad "status shows the main menu item"
+    run install.sh; [ $? -eq 0 ] && conf 1 && picture rocket && ok || bad "a reinstall keeps it on"
+    run mainmenu_on.sh; [ $? -eq 0 ] && picture rocket && ok || bad "on twice"
+    run mainmenu_off.sh; [ $? -eq 0 ] && conf 0 && same "$K" /lsd/content.kzb && [ ! -f "$O" ] && lean && ok || { bad "off: the car's own file again"; cat "$T/out"; }
+    # the way the page saves it
+    MSET_TEST_APP="$T/app" $SH "$D/mibsettings/mset.sh" set mib-settings-c75 MAIN_MENU_ITEM 1 > "$T/out" 2>&1; [ $? -eq 0 ] && conf 1 && picture rocket && ok || { bad "on from the page"; cat "$T/out"; }
+    # a picture of an earlier version of ours is replaced
+    sed 's/own drawing/OWN drawing/' "$P/carousel.png" > "$T/v0"; dd if="$T/v0" of="$K" bs=1 seek=$((A + 18522)) conv=notrunc 2>/dev/null
+    MSET_TEST_APP="$T/app" $SH "$D/mibsettings/carousel.sh" MAIN_MENU_ITEM 1 > "$T/out" 2>&1; dd if="$K" of="$T/b" bs=1 skip=$((A + 18522)) count=18518 2>/dev/null
+    same "$T/b" "$P/carousel.png" && ok || { bad "newer picture over an older one"; cat "$T/out"; }
+    run uninstall.sh; [ $? -eq 0 ] && stock && lean && ok || { bad "uninstall with the item on gives back exactly the files from before"; cat "$T/out"; }
+
+    # refusals: the scene file stays as it is and the item off
+    setup; run install.sh; echo x >> "$K"; cp "$K" "$T/k"
+    run mainmenu_on.sh; [ $? -ne 0 ] && conf 0 && same "$K" "$T/k" && [ ! -f "$O" ] && ok || { bad "a scene file of another length"; cat "$T/out"; }
+    setup; run install.sh; echo XXXX | dd of="$K" bs=1 seek=$((A + 9000)) count=4 conv=notrunc 2>/dev/null; cp "$K" "$T/k"
+    run mainmenu_on.sh; [ $? -ne 0 ] && grep -q "not the car's own" "$T/out" && conf 0 && same "$K" "$T/k" && [ ! -f "$O" ] && ok || { bad "other pictures in the scene file"; cat "$T/out"; }
+    # a dd that cuts the file off is found out on the small file
+    setup; run install.sh; sed 's/ conv=notrunc//' "$P/carousel.sh" > "$D/mibsettings/carousel.sh"
+    run mainmenu_on.sh; [ $? -ne 0 ] && grep -q "dd can't" "$T/out" && conf 0 && same "$K" /lsd/content.kzb && lean && ok || { bad "a dd without notrunc"; cat "$T/out"; }
+    # a write that goes wrong: the car's own back at once
+    setup; run install.sh; sed 's/if write_blocks "$T.new"; then/if write_blocks "$T.new" \&\& false; then/' "$P/carousel.sh" > "$D/mibsettings/carousel.sh"
+    run mainmenu_on.sh; [ $? -ne 0 ] && grep -q "own is back" "$T/out" && conf 0 && same "$K" /lsd/content.kzb && ok || { bad "failed write"; cat "$T/out"; }
+    # the car got a new file since (dealer update): left alone, whatever it is
+    setup; run install.sh; run mainmenu_on.sh; cp /lsd/content.kzb "$K"
+    run uninstall.sh; [ $? -eq 0 ] && stock && ok || { bad "uninstall after an update of the car: same file"; cat "$T/out"; }
+    setup; run install.sh; run mainmenu_on.sh; echo x >> "$K"; cp "$K" "$T/k"
+    run uninstall.sh; [ $? -eq 0 ] && same "$K" "$T/k" && [ -f "$O" ] && grep -q 'Copy kept' "$T/out" && [ ! -d "$D/mibsettings" ] && same "$D/lsd.sh" /lsd/lsd.sh && ok || { bad "uninstall after an update of the car: other file"; cat "$T/out"; } ;;
+esac
+setup; echo 'xx de/audi/tghu/system/hmi/Activator.class xx' > "$D/jars/Other.jar"; again
+run install.sh; [ $? -ne 0 ] && stock && grep -q 'main menu' "$T/out" && ok || bad "another mod on the main menu"
 rm -rf "$T"
-rm -f /eso
+rm -f /eso /mnt/app
 echo "audi c7.5 sd $TRAIN: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

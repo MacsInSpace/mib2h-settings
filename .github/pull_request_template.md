@@ -7,6 +7,7 @@
 **Checklist** ([rules](https://github.com/mib2h/mib2h-settings/blob/main/CONTRIBUTING.md#rules-for-every-pull-request)):
 - [ ] Nothing is written to the unit before the checks and the backup (rule 1)
 - [ ] The uninstall removes everything this adds (rule 2)
+- [ ] A write into one of the car's own files: length and checksum known, bytes kept, tried on a small file, read back, put back by the uninstall (rule 1)
 - [ ] Only commands every unit has; no `mkdir` or rename in `/tmp` (rule 3)
 - [ ] No fixed card path (rule 4)
 - [ ] Every new `/tmp` log has a size cap and is listed in `tests/test_rules.sh` (rule 5)

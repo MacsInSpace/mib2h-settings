@@ -24,6 +24,12 @@ final class Row extends MenuItemController {
         setType(4);
     }
 
+    /** The screen this row is on has come up. */
+    protected void afterConnected() {
+        super.afterConnected();
+        page.connected(this);
+    }
+
     void text(String text) {
         Texts.set(index, text);
         // the label exists once the row was on screen; before that it reads the text when it is made

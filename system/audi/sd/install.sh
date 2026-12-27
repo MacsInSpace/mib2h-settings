@@ -67,10 +67,13 @@ done < "$HERE/TRAINS"
 [ -r "$LSD" ] || fail "missing $LSD"
 grep -q 'find \$BASE_DIR/lsd/jars' "$LSD" || fail "lsd.sh does not load lsd/jars by itself (not the Audi layout)"
 [ -d "$LSD_DIR/jars" ] || fail "missing $LSD_DIR/jars"
-# another mod's jar with the same factory class would fight with ours: which one counts is chance
+# another mod's jar with one of the two factory classes would fight with ours: which one counts is chance
 for j in "$LSD_DIR"/jars/*.jar "$LSD_DIR"/jars/*.zip; do
     [ -f "$j" ] || continue
     [ "$j" = "$UNIT_JAR" ] && continue
+    if grep 'de/audi/tghu/system/hmi/Activator.class' "$j" > /dev/null 2>&1; then
+        fail "${j##*/} also replaces the main menu. Remove it first."
+    fi
     if grep 'de/audi/tghu/settings/hmi/Activator.class' "$j" > /dev/null 2>&1; then
         fail "${j##*/} also replaces the MMI settings screen. Remove it first."
     fi
@@ -100,6 +103,11 @@ if [ -f "$HERE/mset.sh" ]; then
     chmod 755 "$MSET/mset.sh" 2>/dev/null
     say "Setter: $MSET/mset.sh (the page can save)"
 fi
+# the page's own settings: everything off; the owner's choices stay on a second install
+if [ ! -f "$MSET/mib-settings.conf" ]; then
+    { echo "# mib-settings: the page's own settings"; echo "MAIN_MENU_ITEM=0"; } > "$MSET/mib-settings.conf"
+    grep -q '^MAIN_MENU_ITEM=0' "$MSET/mib-settings.conf" || { rm -f "$MSET/mib-settings.conf"; fail "could not write $MSET/mib-settings.conf"; }
+fi
 if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then
     sed "s|\"/fs/sda0/MibSettings/|\"$HERE/|g" "$ESD_SRC" > "$ESD.mset_new" || fail "could not write $ESD.mset_new"
     if grep -q "\"$HERE/status.sh\"" "$ESD.mset_new"; then
@@ -123,6 +131,7 @@ done_ro
 say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit, then open MENU > Settings > MMI settings: \"Add-on settings\" is the last row."
+say "Main menu item (a test, off): Add-on settings > This menu > Item in the main menu, then restart."
 say "To keep the factory menu: green menu > MibSettings > Page off, then restart."
 say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

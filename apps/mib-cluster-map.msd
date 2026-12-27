@@ -261,6 +261,12 @@ action aareset
     label    "Back to this car's tested values"
     run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_aa_size.sh"
 
+# One line with this car's sizes for both maps, to copy into an issue. Reads only. The same
+# script in both groups, as equals: it always lists Android Auto and CarPlay together.
+action aashare
+    label    "Numbers to share"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/share_line.sh"
+
 group "CarPlay: size and position"
     needs    carplay
 
@@ -298,6 +304,12 @@ slider CLUSTERMAP_CARPLAY_RIGHT
 action cpreset
     label    "Back to this car's tested values"
     run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_carplay_size.sh"
+
+# One line with this car's sizes for both maps, to copy into an issue. Reads only. The same
+# script in both groups, as equals: it always lists Android Auto and CarPlay together.
+action cpshare
+    label    "Numbers to share"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/share_line.sh"
 
 # One car's own settings: Model specific > the car > its groups. "only" hides them, and the
 # submenus with them, on every other car.

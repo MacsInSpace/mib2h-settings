@@ -36,7 +36,8 @@ app mib-cluster-map
 # known to work or is set; arrows: the turn-arrows jar works on this train; carplay: this
 # unit's CarPlay library is one the map knows; insets: the per-view map insets are set).
 # A row that "needs" a word is hidden without it. Installs before 1.2.24 don't write the
-# line: then every row shows.
+# line: then every row shows. ownjava: this unit takes the add-ons with their own jar (the
+# speed over the map, the touchpad cursor, the soft keys).
 
 # Android Auto and CarPlay are equals: a setting that only one of them reads goes in that
 # one's group, and neither sits in a general group the other isn't in.
@@ -89,6 +90,16 @@ choice GAL_PLAYER_DECODER
     default  sw
     apply    connect
     needs    hwdecode
+
+# Off: the picture goes through memory, slower, but the speed can be drawn over it.
+switch GAL_PLAYER_NVSS_DIRECT
+    label    "Decoder draws straight to the cockpit"
+    on       1
+    off      0
+    default  1
+    apply    connect
+    needs    hwdecode
+    level    advanced
 
 # Reads only; the verdict is the last line, the details go to ClusterMap/logs/hw_check.txt.
 action hwcheck
@@ -286,6 +297,131 @@ slider CLUSTERMAP_CARPLAY_RIGHT
 action cpreset
     label    "Back to this car's tested values"
     run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_carplay_size.sh"
+
+# Add-ons with their own jar: switching one on or off runs the unit's copy of the installer
+# and asks for a restart; their other rows count within seconds.
+group "Speed over the map"
+    needs    ownjava
+    only     *_AU*
+
+switch CLUSTERMAP_SPEED_BADGE
+    label    "Speed over the map"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+choice CLUSTERMAP_SPEED_BADGE_STYLE
+    label    "Look"
+    values   1 2
+    names    "Text" "White circle"
+    default  1
+    apply    live
+
+switch CLUSTERMAP_SPEED_BADGE_RED
+    label    "Red over the speed limit"
+    on       1
+    off      0
+    default  1
+    apply    live
+
+# The player takes 0 (automatic) or 30 to 120.
+choice CLUSTERMAP_SPEED_BADGE_SIZE
+    label    "Size"
+    values   0 30 36 40 44 48 52 56 60 66 72 80 90 100 110 120
+    names    "Automatic" "30" "36" "40" "44" "48" "52" "56" "60" "66" "72" "80" "90" "100" "110" "120"
+    default  0
+    apply    live
+
+# Pixels to the map's edges. Left wins over right, top over bottom.
+slider CLUSTERMAP_SPEED_BADGE_LEFT
+    label    "From the left (-1 = automatic)"
+    limits   -1 999 1
+    default  -1
+    apply    live
+
+slider CLUSTERMAP_SPEED_BADGE_RIGHT
+    label    "From the right (-1 = automatic)"
+    limits   -1 999 1
+    default  -1
+    apply    live
+
+slider CLUSTERMAP_SPEED_BADGE_TOP
+    label    "From the top (-1 = automatic)"
+    limits   -1 999 1
+    default  -1
+    apply    live
+
+slider CLUSTERMAP_SPEED_BADGE_BOTTOM
+    label    "From the bottom (-1 = automatic)"
+    limits   -1 999 1
+    default  -1
+    apply    live
+
+action speedstatus
+    label    "Speed: status and last lines"
+    run      "card:ClusterMap/GEM/speed_badge_status.sh"
+
+group "Touchpad and soft keys"
+    needs    ownjava
+    only     *_AU*
+
+switch CLUSTERMAP_AA_TOUCH_CURSOR
+    label    "Android Auto: touchpad cursor"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_AA_TOUCH_SPEED
+    label    "Cursor speed (percent)"
+    limits   40 200 5
+    default  115
+    apply    live
+
+choice CLUSTERMAP_AA_TOUCH_EDGE
+    label    "Tap at the pad's edge"
+    values   2 1 0
+    names    "Arrow, hides the cursor" "Arrow while no cursor shows" "Click"
+    default  2
+    apply    live
+
+choice CLUSTERMAP_AA_TOUCH_DRAG
+    label    "Drag"
+    values   1 2 0
+    names    "Hold still, then move" "Tap, then press and move" "Off"
+    default  1
+    apply    live
+
+choice CLUSTERMAP_AA_TOUCH_LOOK
+    label    "Cursor look"
+    values   0 1 2 3
+    names    "Automatic" "The car's day/night" "For a light picture" "For a dark picture"
+    default  0
+    apply    live
+
+action cursorstatus
+    label    "Cursor: status and last lines"
+    run      "card:ClusterMap/GEM/aa_touch_cursor_status.sh"
+
+switch CLUSTERMAP_SOFTKEY_DPAD
+    label    "Soft keys around the knob = arrows"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+switch CLUSTERMAP_AA_INPUT_LOG
+    label    "Test log of keys and touchpad"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+    level    advanced
 
 # One car's own settings: Model specific > the car > its groups. "only" hides them, and the
 # submenus with them, on every other car.

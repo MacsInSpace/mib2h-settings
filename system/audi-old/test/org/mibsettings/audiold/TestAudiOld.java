@@ -449,7 +449,7 @@ public final class TestAudiOld {
         key(p, 17);
         check(texts(p).stream().filter(t -> t.length() > 0 && !t.startsWith("Not installed")).collect(java.util.stream.Collectors.toList())
                 .equals(Arrays.asList("Android Auto", "CarPlay", "Android Auto: size and position",
-                "CarPlay: size and position", "Model specific", "Help")), "names only: " + texts(p));
+                "CarPlay: size and position", "Speed over the map", "Touchpad and soft keys", "Model specific", "Help")), "names only: " + texts(p));
         to(p, "Model specific");
         key(p, 17);
         check(cursor(p).equals("Audi A6 / A7 C7.5"), "the car: " + texts(p));

@@ -88,6 +88,13 @@ if tests:
          '        HostRuntime.installServices();\n'
          '        check(Ids.use(122103) && SettingsPage.ID_BACKGROUND == 122311 && HomeTile.LIST_ID == 122107,'
          ' "VWG11 ids, set A");\n'
+         '        check(Ids.use(78590) && HomeTile.ROW_LIST_ID == 78599 && SettingsPage.ID_BACKGROUND == 122304'
+         ' && Ids.use(78597) && HomeTile.ROW_LIST_ID == 78606 && SettingsPage.ID_BACKGROUND == 122311,'
+         ' "VWG11 ids: the row picks its set too");\n'
+         '        View fs = new View();\n'
+         '        fs.set_targetId(78590);\n'
+         '        check(!HomeTile.isHome(fs) && SettingsPage.ID_BACKGROUND == 122311,'
+         ' "VWG11: another screen with the other set\'s row number (Fs on K3342) is left alone");\n'
          '        check(!Ids.use(33077553), "VWG11: the P4521 HOME id is not one of ours");\n'
          '        silenceTest();\n'),
         ('    /** The owner\'s car: the A6/A7-only groups are hidden. */\n',
@@ -241,10 +248,13 @@ edit('TileIconUI.java', [
 edit('HomeTile.java', [
     ('    static final int VIEW_ID = ', '    static int VIEW_ID = '),
     ('    static final int LIST_ID = ', '    static int LIST_ID = '),
-    ('''        return v != null && v.get_targetId() == VIEW_ID && ("Sgm".equals(v.get_name())
+    ('    static final int ROW_VIEW_ID = ', '    static int ROW_VIEW_ID = '),
+    ('    static final int ROW_LIST_ID = ', '    static int ROW_LIST_ID = '),
+    ('''        return isRow(v) || v != null && v.get_targetId() == VIEW_ID && ("Sgm".equals(v.get_name())
                 || "SimpleGridMenu".equals(v.get_name()));''',
-     '''        return v != null && ("Sgm".equals(v.get_name()) || "SimpleGridMenu".equals(v.get_name()))
+     '''        return isRow(v) || v != null && ("Sgm".equals(v.get_name()) || "SimpleGridMenu".equals(v.get_name()))
                 && Ids.use(v.get_targetId());'''),
+    ('        return v != null && isRow(v, ROW_VIEW_ID, ROW_LIST_ID);', '        return v != null && Ids.useRow(v);'),
     # LIST_ID is no longer a constant: no string + (it would need StringBuilder, which the unit lacks)
     ('''throw new IllegalStateException("HOME list " + LIST_ID + " missing or of another type");''',
      '''throw new IllegalStateException(new StringBuffer("HOME list ").append(LIST_ID)

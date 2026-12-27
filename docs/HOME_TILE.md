@@ -27,6 +27,38 @@ Car tests so far (owner's Golf, P4521):
 The car log (`/tmp/mib-settings-ui.log`) should show `HOME_TILE_TAP`, `OWN_VIEW_CREATED`,
 `PAGE_ATTACHED`, `SCREENS_OPENED`, then `SCREENS_BACK_HOME`.
 
+## The row menu
+
+Status: host-tested with the firmware's own `FlowList` on all 17 trains that have it. **Not tried
+in a car yet.**
+
+These firmwares have two main menus: the grid (view `Sgm`) and a row of tiles to swipe through
+(view `Fd`). The skin's `Resources/skinN/info.txt` picks one: `DefaultMenuMode=Grid` or
+`FlowList` (no line means the row). With `UserSwitchableMenuMode` the owner can change it.
+Before 28 Dec 2026 we only knew the grid, so cars with the row got no icon (issue 6).
+
+| Main menu | Trains |
+|---|---|
+| Row only | VW K3342, K3332, P3301; Skoda K3333, K3343; China P0627 |
+| Grid, owner can switch to the row | SEAT K4522, P3302, P4193, P4517, P4709; Skoda P4518, P4526 |
+| Grid only | VW P4521; US P3659_2; China P0841, P1102 |
+
+- Same technique as the grid: both lists are template lists. Our tile is the last one.
+- Ids (view / list): 78597 / 78606 (K3342, K3332, K3333, K3343), 78590 / 78599 (P3301, P3302,
+  P0627), 99527939 / 89967929 (the others).
+- The row counts as the row only if its list is inside too: 78590 is also in another screen
+  (`Fs`) on K3342, K3332, K3333 and K3343.
+- The icon goes in the place of the tile's image called `Icon`, the text in `SettingName`. The
+  list shows that text only for the tile in the middle, through the tile's `effectWidgetRefs`;
+  the copy has its own.
+- Choosing our tile sends the factory its number, one more than it knows. It is used for the
+  background effect only: an unknown number gives the default effect.
+- There is a second row screen, `Fds`. Three flags pick it, shared with phone, radio and
+  announcements; when exactly isn't settled. Our icon isn't on it.
+
+In the log: `HOME_TILE_SEED_ROW`, then the same lines as for the grid. If no main menu was
+recognised, `SCREEN_SEEN <name> <id>` names the first 40 screens the unit made.
+
 ## Checked on P4521 (owner's Golf)
 
 - The HOME grid is view `Sgm` (`skin1/viewhandler.zip` -> `Sgm.jxe`), view targetId

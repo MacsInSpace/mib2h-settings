@@ -40,6 +40,11 @@ public final class TestUi {
         hostShell();
         Saver.inlineForTest = true;
         Screens.inlineForTest = true;
+        if (args.length == 1 && args[0].equals("row")) {
+            rowMenu();
+            System.out.println("ROW_HOST_PASS " + checks);
+            return;
+        }
         golf();
         msdParser();
         sliderWindow();
@@ -664,6 +669,175 @@ public final class TestUi {
         check(MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) h2) == null && grid.getChildren() == tiles,
                 "Page off: no tile");
         MenuHook.resetForTest();
+    }
+
+    /**
+     * The main menu as a row (issue 6): the firmware's own FlowList with 19 tiles named as in K3342's Fd. Our tile is
+     * the last one, its label is the one the list fades in, and choosing it (number 19, unknown to the factory) works.
+     */
+    static void rowMenu() throws Exception {
+        hookEnv("row");
+        View other = new View();
+        other.set_name("Tm");
+        other.set_targetId(4711);
+        startStock(HostRuntime.createdHandler(other));
+        check(readLog().indexOf("SCREEN_SEEN Tm 4711") >= 0, "a screen we don't know is named in the log");
+
+        View view = new View();
+        view.set_name("Flow");
+        view.set_targetId(HomeTile.ROW_VIEW_ID);
+        view.set_width(800);
+        view.set_height(480);
+        final de.vw.mib.widgets.FlowList flow = new de.vw.mib.widgets.FlowList();
+        flow.set_targetId(HomeTile.ROW_LIST_ID);
+        flow.set_width(800);
+        flow.set_height(200);
+        flow.set_visibleItemCount(5);
+        final int[] stock = new int[2];
+        final Cloner stockCloner = new Cloner(7000);
+        final WidgetCloneFactory factory = new WidgetCloneFactory() {
+            public WidgetCloneable createWidgetCloneable(WidgetCloneable source) {
+                stock[0]++;
+                try {
+                    return (WidgetCloneable) stockCloner.copy((WidgetModel) source);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+
+            public void destroyWidgetCloneable(WidgetCloneable clone) {
+            }
+        };
+        final de.vw.mib.widgets.list.ListItemTransfer transfer = new de.vw.mib.widgets.list.ListItemTransfer() {
+            public boolean transferData(de.vw.mib.widgets.models.ListItemModel item, int a, int b) {
+                stock[1]++;
+                return true;
+            }
+        };
+        flow.setWidgetCloneFactory(factory);
+        flow.setListItemTransfer(transfer);
+        WidgetModel[] tiles = new WidgetModel[19];
+        for (int i = 0; i < 19; i++) {
+            ListItem tile = new ListItem();
+            tile.set_name("ListItem" + i);
+            tile.set_targetId(5000 + 10 * i);
+            tile.set_width(180);
+            tile.set_height(130);
+            tile.set_enabled(true);
+            tile.set_visible(true);
+            tile.set_availableInVariant(true);
+            tile.set_dynamicIndex(-1);
+            tile.set_limitation(-1);
+            tile.setListItemControl(new de.vw.mib.datapool.LocalListItemControl(1));
+            Button b = new Button();
+            b.set_width(180);
+            b.set_height(130);
+            TextArea name = text("SettingName", 5001 + 10 * i);
+            Container box = new Container();
+            box.setChildren(new WidgetModel[] {text("Other", 5002 + 10 * i), image("Background", 5003 + 10 * i, 170, 100),
+                image("Icon", 5004 + 10 * i, 76, 60)});
+            b.setChildren(new WidgetModel[] {box, name});
+            tile.setChildren(new WidgetModel[] {b});
+            tile.set_effectWidgetRefs(new WidgetModel[] {name});
+            tiles[i] = tile;
+        }
+        flow.setChildren(tiles);
+        view.setChildren(new WidgetModel[] {flow});
+        Object handler = HostRuntime.createdHandler(view);
+        startStock(handler);
+        HomeTile t = MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+        check(t != null && t.isAttached(), "row: tile attached: " + readLog());
+        WidgetModel[] now = flow.getChildren();
+        check(now.length == 20 && now[19] == t.tile() && now[18] == tiles[18], "row: ours is the last tile");
+        TextArea label = (TextArea) SettingsPage.find(t.tile(), "SettingName");
+        check(label.get_text().equals(HomeTile.TEXT)
+                && !HomeTile.TEXT.equals(((TextArea) SettingsPage.find(t.tile(), "Other")).get_text()), "row: the right label");
+        check(t.tile().get_effectWidgetRefs().length == 1 && t.tile().get_effectWidgetRefs()[0] == label,
+                "row: the list fades OUR label, not the copied tile's");
+        WidgetModel icon = SettingsPage.find(t.tile(), "MSET_TILE_ICON");
+        check(icon instanceof TileIcon && icon.get_width() == 76 && SettingsPage.find(t.tile(), "Icon") == null
+                && SettingsPage.find(t.tile(), "Background") != null, "row: icon in the icon's place, background kept");
+        check(SettingsPage.find(tiles[0], "Icon") != null && tiles[0].get_name().equals("ListItem0"), "row: stock tile untouched");
+
+        // the factory's list works with it: 20 tiles, ours chosen, its label shown and the neighbour's not
+        java.lang.reflect.Method lut = flow.getClass().getDeclaredMethod("validateLayoutLUT");
+        lut.setAccessible(true);
+        flow.init(view);
+        lut.invoke(flow);
+        check(flow.getEnabledItemCount() == 20, "row: the list counts 20 tiles: " + flow.getEnabledItemCount());
+        check(flow.getAbsIndexByEnabledIndex(19) == 19, "row: ours is number 19");
+        flow.set_absSelectedIndex(19);
+        check(flow.getItem(19) == t.tile() && flow.get_absSelectedIndex() == 19, "row: ours can be chosen");
+        flow.performLayout();
+        java.lang.reflect.Method fade = flow.getClass().getDeclaredMethod("updateEffectWidgets");
+        fade.setAccessible(true);
+        fade.invoke(flow);
+        int[][] looks = {{de.vw.mib.widgets.models.FlowListModel.OUTLINE_CARROUSEL, 1},
+            {de.vw.mib.widgets.models.FlowListModel.OUTLINE_COVER_FLOW_SEAT, 10}};
+        for (int[] look : looks) {
+            flow.set_outline(look[0]);
+            flow.set_outlineEffect(look[1]);
+            flow.performLayout();
+            fade.invoke(flow);
+            int ours = label.get_alpha();
+            int left = SettingsPage.find(tiles[18], "SettingName").get_alpha();
+            check(look[0] != 0 || ours == 255 && left == 0, "row: our label shows in the middle, the neighbour's does not");
+            // whatever the shape does, ours must do as the car's own last tile does in its place
+            flow.set_absSelectedIndex(18);
+            flow.performLayout();
+            fade.invoke(flow);
+            check(SettingsPage.find(tiles[18], "SettingName").get_alpha() == ours
+                    && SettingsPage.find(tiles[17], "SettingName").get_alpha() == left,
+                    "row, shape " + look[0] + ": as a stock tile in the same place: " + ours + "/" + left);
+            flow.set_absSelectedIndex(19);
+        }
+        int cloned = stock[0];
+        check(flow.getWidgetCloneFactory().createWidgetCloneable((WidgetCloneable) t.tile()) != null && stock[0] == cloned,
+                "row: our tile cloned by us");
+        int before = stock[1];
+        check(flow.getListItemTransfer().transferData(t.tile(), 19, 19) && stock[1] == before, "row: no stock data into ours");
+
+        // a tap reaches the page switch (no desktop here: it says so in the log)
+        ButtonModelTap.release(SettingsPage.findButtonOf(t.tile()));
+        check(readLog().indexOf("HOME_TILE_TAP") >= 0, "row: tap");
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "deinit");
+        check(flow.getChildren() == tiles && flow.getWidgetCloneFactory() == factory && flow.getListItemTransfer() == transfer,
+                "row: deinit: exact stock list back");
+        flow.set_absSelectedIndex(19);
+        flow.init(view);
+        flow.performLayout();
+        check(flow.getEnabledItemCount() == 19 && flow.getItem(18) == tiles[18], "row: our number remembered without our tile does no harm");
+
+        // the id on another kind of list: stay out
+        hookEnv("row-odd");
+        WidgetList grid = new WidgetList();
+        grid.set_targetId(HomeTile.ROW_LIST_ID);
+        grid.setChildren(tiles);
+        view.setChildren(new WidgetModel[] {grid});
+        Object odd = HostRuntime.createdHandler(view);
+        startStock(odd);
+        check(MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) odd) == null && grid.getChildren() == tiles
+                && !new File(MenuHook.offSwitch).exists() && readLog().indexOf("SCREEN_SEEN") >= 0,
+                "row: another list type stays stock, and the page isn't switched off");
+        MenuHook.resetForTest();
+    }
+
+    /** Fires what the factory's button controller fires when the finger is lifted. */
+    static final class ButtonModelTap {
+        static void release(Object button) throws Exception {
+            Object c = ((WidgetModel) button).getController();
+            for (Class<?> k = c.getClass(); k != null; k = k.getSuperclass()) {
+                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                    if (m.getName().equals("fireHMIEvent") && m.getParameterCount() == 1) {
+                        m.setAccessible(true);
+                        m.invoke(c, "released");
+                        return;
+                    }
+                }
+            }
+            throw new IllegalStateException("no fireHMIEvent");
+        }
     }
 
     static void set(Class<?> c, Object on, String name, Object value) throws Exception {

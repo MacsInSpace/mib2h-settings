@@ -27,7 +27,7 @@ how any app stores its settings; running app logic.
    java/            J9 / JCL Foundation 1.1, Java 1.4 syntax, StringBuffer, no generics
    sh/mset.sh       pdksh 5.2.14 setter/reader, for installers and SSH
  system/            (2) system side: one front-end per HMI family
-   vw/              de.vw.mib  (VW, Skoda, SEAT): page of its own, opened from a tile on the menu grid
+   vw/              de.vw.mib  (VW, Skoda, SEAT): page of its own, opened from a tile in the main menu (grid or row)
    audi-evo/        de.audi.atip evo high (A4 B9, Q7 4M, MHI2Q): page in Connectivity
    audi-old/        de.audi.atip without evo high (A6/A7 C7.5, A3): see AUDI_OLD.md
  tools/

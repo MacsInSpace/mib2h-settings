@@ -179,6 +179,9 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
     `paintImage`, with no null check, and `paintImage` has no tint argument: an own
     image widget needs a blend colour (white, modulate), and an override with the old
     signature is silently never called.
+- **VW, Skoda and SEAT have two main menus**, a grid (`Sgm`) and a row (`Fd`), and the skin's
+  `info.txt` picks one. A tile added to one isn't in the other: hook both (docs/HOME_TILE.md,
+  issue 6).
 - **Audi has two widget families.** MHI2Q / evo high (`de.esolutions.hmi.widgets.audi.evo`)
   and older AU57x (`de.audi.tghu.hmi.view`) share the `de.audi.atip` model layer but not
   the widgets; code for one doesn't load on the other.

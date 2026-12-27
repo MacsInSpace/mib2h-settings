@@ -18,6 +18,7 @@ import de.vw.mib.widgets.interfaces.WidgetCloneable;
 import de.vw.mib.widgets.list.ListItemTransfer;
 import de.vw.mib.widgets.models.ButtonModel;
 import de.vw.mib.widgets.models.ContainerModel;
+import de.vw.mib.widgets.models.FlowListModel;
 import de.vw.mib.widgets.models.ListItemModel;
 import de.vw.mib.widgets.models.TemplateListModel;
 import de.vw.mib.widgets.models.TextAreaModel;
@@ -29,10 +30,17 @@ import java.util.Vector;
  * "Add-on settings" with the rocket icon on the HOME grid (view Sgm, targetId 33077553, list 99828432 on P4521 and
  * MU1440). A tap opens the settings page (Screens). Every lookup happens before the first change; a missing piece logs
  * the reason and leaves HOME stock.
+ *
+ * The firmware has a second main menu, a row of the same tiles to swipe through (view Fd, a FlowList). The skin's
+ * info.txt picks one (DefaultMenuMode), on some cars the owner can switch. Same technique: both lists are template
+ * lists. In the row a tile's icon is named "Icon" and its label "SettingName", which the list fades in for the tile in
+ * the middle (effectWidgetRefs, kept by Cloner). Read from the firmware 2026-12-28 (issue 6).
  */
 final class HomeTile {
     static final int VIEW_ID = 33077553;
     static final int LIST_ID = 99828432;
+    static final int ROW_VIEW_ID = 99527939;
+    static final int ROW_LIST_ID = 89967929;
     static final String TEXT = "Add-on settings";
 
     private final ViewModel view;
@@ -42,6 +50,7 @@ final class HomeTile {
     private final ListItemTransfer stockTransfer;
     private final ListItemModel seed;
     private final String iconFile;
+    private final boolean row;
     private final Cloner cloner = new Cloner(1049500000);
     private final Hook hook = new Hook();
     private final Vector tiles = new Vector();
@@ -54,14 +63,24 @@ final class HomeTile {
     }
 
     static boolean isHome(ViewModel v) {
-        return v != null && v.get_targetId() == VIEW_ID && ("Sgm".equals(v.get_name())
+        return isRow(v) || v != null && v.get_targetId() == VIEW_ID && ("Sgm".equals(v.get_name())
                 || "SimpleGridMenu".equals(v.get_name()));
+    }
+
+    /** The main menu as a row: its id, and its own list inside. Ids are close together and differ per firmware. */
+    static boolean isRow(ViewModel v) {
+        return v != null && isRow(v, ROW_VIEW_ID, ROW_LIST_ID);
+    }
+
+    static boolean isRow(ViewModel v, int viewId, int listId) {
+        return v.get_targetId() == viewId && SettingsPage.findId(v, listId) instanceof FlowListModel;
     }
 
     HomeTile(ViewModel home, String icon) throws Exception {
         view = home;
         iconFile = icon;
-        list = SettingsPage.findId(view, LIST_ID);
+        row = isRow(home);
+        list = SettingsPage.findId(view, row ? ROW_LIST_ID : LIST_ID);
         if (!(list instanceof TemplateListModel) || !(list instanceof ContainerModel)) {
             throw new IllegalStateException("HOME list " + LIST_ID + " missing or of another type");
         }
@@ -81,7 +100,7 @@ final class HomeTile {
             throw new IllegalStateException("no stock tile to copy");
         }
         seed = found;
-        UiLog.log("HOME_TILE_SEED", describe(seed, 0));
+        UiLog.log(row ? "HOME_TILE_SEED_ROW" : "HOME_TILE_SEED", describe(seed, 0));
         master = createTile();
     }
 
@@ -166,7 +185,14 @@ final class HomeTile {
         DefaultListItemController itemController = new DefaultListItemController();
         item.setController(itemController);
         itemController.setWidget(item);
-        TextAreaModel label = firstText(item);
+        TextAreaModel label = null;
+        if (row) {
+            WidgetModel named = SettingsPage.find(item, "SettingName");
+            label = named instanceof TextAreaModel ? (TextAreaModel) named : null;
+        }
+        if (label == null) {
+            label = firstText(item);
+        }
         if (label != null) {
             label.set_text(TEXT);
             label.invalidate();
@@ -197,6 +223,11 @@ final class HomeTile {
         for (int i = 0; i < found.size(); i += 2) {
             AbstractImage image = (AbstractImage) found.elementAt(i);
             int area = image.get_width() * image.get_height();
+            if (row && area > 0 && "Icon".equals(image.get_name())) {
+                best = image;
+                parent = (ContainerModel) found.elementAt(i + 1);
+                break;
+            }
             if (area > 0 && area < tileArea * 9 / 10 && (best == null || area > best.get_width() * best.get_height())) {
                 best = image;
                 parent = (ContainerModel) found.elementAt(i + 1);

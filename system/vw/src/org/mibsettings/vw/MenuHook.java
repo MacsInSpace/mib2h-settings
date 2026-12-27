@@ -38,6 +38,8 @@ public final class MenuHook {
     private static final Hashtable PAGES = new Hashtable();
     private static final Hashtable TILES = new Hashtable();
     private static boolean disabled;
+    /** Screens still to be named in the log, until a main menu got our tile. */
+    private static int toName = 40;
 
     private MenuHook() {
     }
@@ -77,6 +79,7 @@ public final class MenuHook {
             }
             boolean home = HomeTile.isHome(view);
             if (!home && !OwnView.isOurs(handler)) {
+                nameScreen(view);
                 return;
             }
             File apps = allowed();
@@ -92,6 +95,7 @@ public final class MenuHook {
                 HomeTile tile = new HomeTile(view, new File(apps.getParentFile(), "tile.png").getPath());
                 tile.attach();
                 TILES.put(handler, tile);
+                toName = 0;
                 UiLog.log("HOME_TILE_MS", String.valueOf(System.currentTimeMillis() - started));
                 return;
             }
@@ -99,6 +103,15 @@ public final class MenuHook {
             UiLog.log("ATTACH_MS", String.valueOf(System.currentTimeMillis() - started));
         } catch (Throwable error) {
             UiLog.log("ATTACH_FAILED view stays factory:", error);
+        }
+    }
+
+    /** No icon and no log told us nothing (issue 6): name the first screens, so one log shows an unknown main menu. */
+    private static void nameScreen(ViewModel view) {
+        if (toName > 0 && !disabled) {
+            toName--;
+            UiLog.log(new StringBuffer("SCREEN_SEEN ").append(view.get_name()).append(' ').append(view.get_targetId())
+                    .toString());
         }
     }
 
@@ -230,5 +243,6 @@ public final class MenuHook {
         PAGES.clear();
         TILES.clear();
         disabled = false;
+        toName = 40;
     }
 }

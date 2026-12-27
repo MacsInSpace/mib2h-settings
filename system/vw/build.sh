@@ -60,6 +60,9 @@ while IFS= read -r path; do classes+=("$path"); done < <(find "$W/patched" -name
 python3 -I "$H/vwg11/variant.py" "$H/test/org/mibsettings/vw" "$W/test-src" "$STOCK_JAR" tests
 "$JAVAC" -g -nowarn -cp "$W/MibSettings.jar:$STOCK_JAR:$CP" -d "$W/tests" "$W"/test-src/*.java
 "$JAVA" -Xverify:all -Dmset.example="$REPO/apps/mib-cluster-map.msd" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK_JAR:$CP" org.mibsettings.vw.TestUi
+# The row menu, on the firmware's own FlowList. Its curve class came out of the converter in a form Java's checker refuses
+# on some trains (K3342), so this run is without the checker. Our classes are checked above and by Verify.
+"$JAVA" -Xverify:none -Dmset.example="$REPO/apps/mib-cluster-map.msd" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK_JAR:$CP" org.mibsettings.vw.TestUi row
 mkdir -p "$W/hook-only/$(dirname "$AVH")"
 cp "$W/patched/$AVH" "$W/hook-only/$AVH"
 "$JAVA" -Xverify:all -cp "$W/tests:$W/hook-only:$STOCK_JAR:$CP" org.mibsettings.vw.TestNoHelper

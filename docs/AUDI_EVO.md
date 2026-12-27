@@ -43,14 +43,22 @@ settings" as its last item, after Settings, with a rocket.
 - The copy is used only if it is ready when the car first asks; asked a second time, the car gets its own file. Then,
   and with any file that isn't exactly as known, the item keeps the spanner. In the page log: `ROCKET_READY`,
   `ROCKET_GIVEN`, `ROCKET_LATE`, `ROCKET_REFUSED`, `ROCKET_NOT_MADE`.
+- **First car test** (A4 `K3346`, cluster-map issue 169, 2026-12-26): the item, opening the page and Back work. The picture was the
+  spanner: `ROCKET_FAILED NullPointerException`. Our thread asked `getHMITerminal(0)` before the car had made its terminals,
+  and gave up. That call is not harmless either: too early it reports an error to the car (`handleError`), and it starts a
+  terminal that isn't started yet, from our thread. Now `Rocket` only reads the car's list of terminals
+  (`HMITerminalRegistry`: `currentSkin`, `allTerminals`, the same names on all 46 Audi and Porsche firmwares we have) and waits
+  until the car has started terminal 0. `ROCKET_WAITS` in the log = it looked too early once, and looked again.
 - No rocket: K1074, K1075, K1083 (their menu uses the spanner itself: gears), and the TT and R8 below. The scene files
   of the other 19 firmwares (66 different ones) pass `TestRocket`: every byte and pixel but ours is unchanged. The test
   needs the files in a folder outside this repository: `MSET_KZB=<folder> system/audi/build.sh ...`.
-- **TT and R8** (all 12 AU43x and AU62x trains): the whole MMI is in the driver's display. P5098, P5099, P5124, P5125,
-  P5180, P5181 name an empty scene (`EMPTY.kzb`) for the main menu, so their MENU is drawn somewhere else, not found
-  yet (a photo is needed). The six older ones (K1074, K1075, K1083, K2569, K2588, K3331) still have a scene with the
-  pictures, perhaps a leftover. Don't expect the item to show on any TT or R8 until one has tried it. The row in MMI
-  settings is not affected.
+- **TT and R8** (all 12 AU43x and AU62x trains): the whole MMI is in the driver's display. Photos of a TT (`P5098`,
+  cluster-map issue 99) show the same carousel there, with the car, the item pictures and the colours. But the menu
+  software doesn't seem to draw it: on P5098, P5099, P5124, P5125, P5180, P5181 it names an empty scene (`EMPTY.kzb`),
+  and it tells the display which of a fixed list of items are there (`kombisync2 MenuState`: tone, connect, smartphone,
+  system settings...). So the display draws the menu with its own pictures and texts, and there is no place in that list for an item
+  of ours. Not tried in a car. The six older ones (K1074, K1075, K1083, K2569, K2588, K3331) still have a scene with the
+  pictures, perhaps a leftover. The row in MMI settings is not affected: that is the way in on a TT or R8.
 - So the carousel is certain on 16 of the 28 firmwares (AUG22, AU37x, AU276).
 
 ## How the settings row works

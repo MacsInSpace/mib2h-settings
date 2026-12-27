@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.lang.reflect.Field;
+import java.util.Map;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
@@ -24,7 +26,7 @@ import java.util.zip.InflaterInputStream;
 final class Rocket implements Runnable {
     private static final int WIZARD = 9;
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
-    private static final long WAIT = 2000L;
+    static long wait = 2000L; // shorter in the host test
     private static final int TRIES = 150;
     static String folder = "/dev/shmem";
     static final String NAME = "mib-settings-menu.kzb";
@@ -34,6 +36,7 @@ final class Rocket implements Runnable {
     private static String madeFor;
     private static boolean asked;
     private static boolean given;
+    private static boolean told;
 
     private Rocket() {
     }
@@ -52,28 +55,51 @@ final class Rocket implements Runnable {
             String last = null;
             for (int i = 0; i < TRIES && !wasAsked(); i++) {
                 String now = null;
-                HMITerminalImpl terminal = terminal();
-                if (terminal != null && terminal.getKzbMappingHelper() != null && terminal.getLayout() != null) {
-                    if (!MainMenu.spanner(terminal.getLayout().getMainWizardIconDecoratorMapping())) {
-                        UiLog.log("ROCKET_NONE this car's menu uses the spanner itself");
-                        return;
+                try {
+                    HMITerminalImpl terminal = terminal(true);
+                    if (terminal != null && terminal.getKzbMappingHelper() != null && terminal.getLayout() != null) {
+                        if (!MainMenu.spanner(terminal.getLayout().getMainWizardIconDecoratorMapping())) {
+                            UiLog.log("ROCKET_NONE this car's menu uses the spanner itself");
+                            return;
+                        }
+                        now = factory.factoryKzbPath(terminal.getKzbMappingHelper().get(WIZARD));
                     }
-                    now = factory.factoryKzbPath(terminal.getKzbMappingHelper().get(WIZARD));
+                } catch (Exception early) { // the car is still starting: look again
+                    if (!told) {
+                        told = true;
+                        UiLog.log("ROCKET_WAITS", early);
+                    }
                 }
                 if (now != null && !now.equals(last)) {
                     last = now;
                     prepare(now);
                 }
-                Thread.sleep(WAIT);
+                Thread.sleep(wait);
             }
         } catch (Throwable error) {
             UiLog.log("ROCKET_FAILED", error);
         }
     }
 
-    private static HMITerminalImpl terminal() {
-        Object t = Hmi.service() == null ? null : Hmi.service().getHMITerminal(0);
-        return t instanceof HMITerminalImpl ? (HMITerminalImpl) t : null;
+    /**
+     * The main screen's terminal, or null while there is none. Only looked up in the car's list: its own getTerminal
+     * reports an error to the car if asked too early, and would start the terminal from our thread.
+     */
+    private static HMITerminalImpl terminal(boolean started) throws Exception {
+        Object registry = Hmi.terminals();
+        if (registry == null) {
+            return null;
+        }
+        Object skin = field(registry, "currentSkin");
+        Object all = skin == null ? null : ((Map) field(registry, "allTerminals")).get(skin);
+        Object t = all == null ? null : ((Object[]) all)[0];
+        return t instanceof HMITerminalImpl && (!started || ((HMITerminalImpl) t).isStarted()) ? (HMITerminalImpl) t : null;
+    }
+
+    private static Object field(Object of, String name) throws Exception {
+        Field f = of.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(of);
     }
 
     private static synchronized boolean wasAsked() {
@@ -108,7 +134,7 @@ final class Rocket implements Runnable {
             if (factory == null || terminal != 0 || own == null) {
                 return own;
             }
-            HMITerminalImpl t = terminal();
+            HMITerminalImpl t = terminal(false);
             if (t == null || t.getKzbMappingHelper() == null
                     || !String.valueOf(t.getKzbMappingHelper().get(WIZARD)).equals(String.valueOf(id))) {
                 return own;

@@ -3,6 +3,7 @@ package org.mibsettings.audi;
 
 import de.audi.atip.base.IFrameworkAccess;
 import de.audi.atip.hmi.HMIService;
+import de.audi.atip.hmi.IHMITerminalRegistry;
 import de.audi.atip.hmi.event.RunnableEvent;
 
 /** The way back to the HMI's event thread, the only one that may touch widgets. */
@@ -27,6 +28,11 @@ final class Hmi {
             use(framework);
         }
         return service;
+    }
+
+    /** null: the HMI isn't up yet. */
+    static IHMITerminalRegistry terminals() {
+        return service() == null || framework == null ? null : framework.getHMITerminalRegistry();
     }
 
     static void later(Runnable r, long ms) {

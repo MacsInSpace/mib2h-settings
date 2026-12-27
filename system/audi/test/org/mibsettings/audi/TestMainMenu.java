@@ -199,6 +199,51 @@ public final class TestMainMenu {
                 : (String) AddonSystemFactory.class.getMethod("getKzbPath", int.class, int.class).invoke(f, id, 0);
     }
 
+    /** The A4 (K3346) of cluster-map issue 169: we look before the car has its terminals. Then it comes up step by step. */
+    static void early(AddonSystemFactory f, Object registry, Object terminal) throws Exception {
+        Class<?> base = de.esolutions.hmi.widgets.audi.base.HMITerminalImpl.class;
+        Rocket.root = Files.createTempDirectory("mset-kzb").toString();
+        Rocket.wait = 20L;
+        set(null, Rocket.class, "asked", false);
+        set(registry, registry.getClass(), "currentSkin", null);
+        String before = log();
+        Rocket.start(f);
+        Thread.sleep(100);
+        set(registry, registry.getClass(), "currentSkin", "x");
+        Thread.sleep(100);
+        Field all = registry.getClass().getDeclaredField("allTerminals");
+        all.setAccessible(true);
+        Object[] list = (Object[]) java.lang.reflect.Array.newInstance(de.audi.atip.hmi.HMITerminal.class, 8);
+        @SuppressWarnings("unchecked") Map<Object, Object> map = (Map<Object, Object>) all.get(registry);
+        map.put("x", list);
+        Thread.sleep(100);
+        list[0] = terminal;
+        Thread.sleep(100);
+        check(!((de.audi.atip.hmi.HMITerminal) terminal).isStarted() && log().equals(before), "waits for the car, starts nothing: " + log());
+        set(terminal, base, "started", true);
+        Thread.sleep(100);
+        check(log().equals(before), "no layout yet: still waits: " + log());
+        Object layout = null;
+        for (String n : new String[] {"HighScale", "HighQ7", "High", "MMICombiTT", "HighMMICombi"}) {
+            try {
+                layout = empty(Class.forName("de.esolutions.hmi.widgets.audi.evo.high.LayoutMIB2" + n));
+                break;
+            } catch (ClassNotFoundException none) {
+                continue;
+            }
+        }
+        for (Field x : base.getDeclaredFields()) {
+            if (x.getType().getName().endsWith(".Layout")) {
+                x.setAccessible(true);
+                x.set(terminal, layout);
+            }
+        }
+        for (int i = 0; i < 100 && !log().contains("ROCKET_NO"); i++) Thread.sleep(20);
+        check(log().contains("ROCKET_NO_FILE"), "goes to work once the car is up: " + log());
+        set(null, Rocket.class, "asked", true); // ends the thread
+        Thread.sleep(100);
+    }
+
     /** What the car is told when it asks for its scene file. */
     static void paths(AddonSystemFactory f) throws Exception {
         Class<?> impl = Class.forName("de.esolutions.hmi.widgets.audi.evo.high.HMITerminalImplMIB2High");
@@ -210,8 +255,19 @@ public final class TestMainMenu {
         helper.setAccessible(true);
         helper.set(terminal, Proxy.newProxyInstance(TestMainMenu.class.getClassLoader(), new Class<?>[] {helper.getType()},
                 (p, m, a) -> m.getName().equals("get") ? ((Integer) a[0] == 9 ? menu : other) : null));
+        List<String> car = Collections.synchronizedList(new ArrayList<>()); // what we asked the car: getTerminal has side effects
+        IFrameworkAccess plain = (IFrameworkAccess) TestAudi.stub(IFrameworkAccess.class);
+        Object registry = Class.forName("de.audi.tghu.fwhmi.HMITerminalRegistry").getConstructor(IFrameworkAccess.class).newInstance(plain);
+        IFrameworkAccess up = (IFrameworkAccess) Proxy.newProxyInstance(TestMainMenu.class.getClassLoader(), new Class<?>[] {IFrameworkAccess.class},
+                (p, m, a) -> m.getName().equals("getHMITerminalRegistry") ? registry : m.getName().equals("getHMIService") ? Hmi.service
+                        : m.invoke(plain, a));
+        set(null, Hmi.class, "framework", up);
         Hmi.service = (de.audi.atip.hmi.HMIService) Proxy.newProxyInstance(TestMainMenu.class.getClassLoader(),
-                new Class<?>[] {de.audi.atip.hmi.HMIService.class}, (p, m, a) -> m.getName().equals("getHMITerminal") ? terminal : null);
+                new Class<?>[] {de.audi.atip.hmi.HMIService.class}, (p, m, a) -> {
+                    car.add(m.getName());
+                    return TestAudi.value(m.getReturnType());
+                });
+        early(f, registry, terminal);
         Rocket.root = "/mnt/app/eso/hmi/lsd/kzbs";
         set(null, Rocket.class, "factory", null);
         String own = ask(f, menu);
@@ -226,6 +282,7 @@ public final class TestMainMenu {
             check(round == 2 ? first.equals(Rocket.fromRoot()) : first.equals(own), "round " + round + ": " + first);
             check(ask(f, menu).equals(own) && ask(f, menu).equals(own), "asked again: the car's own file, for good");
         }
+        check(car.isEmpty(), "never asks the car for its terminal: " + car);
         check(log().contains("ROCKET_LATE") && log().contains("ROCKET_GIVEN") && log().contains("ROCKET_REFUSED"), "said so in the log");
     }
     // @ROCKET@ end

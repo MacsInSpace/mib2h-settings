@@ -163,6 +163,12 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   - the setup screen class is `generated.de.vw.mib.view.internal.Ssm_5458`; the app
     services have no `getAppDefinition` (use the app name), no setup step in a screen's
     life (create, init, activate), and `getName()` is left to each generated screen;
+  - `init()` builds the factory widgets itself (no `setup()`), and that puts the HOME list's own
+    parts back over anything set before: hook in after `initWidgetTree()`, not at the start of
+    `init()`. At the start: no tile, and MENU stopped answering (issue 6, found, fixed and
+    car-tested by frekbou on K3342);
+  - its 800x480 rows are taller than the SEAT's: four fit, not five. Count the rows that fit, never
+    insist on a number (same report);
   - skin parts are renumbered, in two sets (K3342/K3332 and Skoda; P3301, P3302, P0627),
     picked by HOME's id at the start;
   - a widget's events go out through the global event dispatcher whenever its controller

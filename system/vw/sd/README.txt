@@ -3,7 +3,7 @@ Your firmware name must be in the file TRAINS (install.sh refuses every other). 
 car so far: VW Golf (MHI2_ER_VWG13_P4521).
 
 What it does
-  The menu grid gets one more tile, "Add-on settings" (a rocket). It opens a page that lists
+  The main menu, grid or row, gets one more tile, "Add-on settings" (a rocket). It opens a page that lists
   the apps that registered settings (here: mib-cluster-map); pick a choice and it is saved.
 
 The card (FAT32; copy everything in the package to the card's root)

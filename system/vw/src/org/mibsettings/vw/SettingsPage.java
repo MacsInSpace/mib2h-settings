@@ -66,6 +66,7 @@ final class SettingsPage {
 
     static final int MAX_ROWS = Pages.ROWS; // rows built once; a longer app gets "More" as its last row
     static final int VISIBLE_ROWS = 5;      // list height; the rest scrolls
+    static final int MIN_VISIBLE_ROWS = 3;  // a skin with taller rows shows fewer (K3342 on 800x480: 4); below this, no page
     static final int LABEL_WIDTH = 640;
     static final int VALUE_X = 720;
     static final int ACTION_ROW = 100;      // 100 .. 100+MAX_ROWS-1
@@ -84,6 +85,7 @@ final class SettingsPage {
     private final int viewW;
     private final int viewH;
     private final int pitch;
+    private final int visibleRows;
     private final int panelX;
     private final int panelY;
     private final int panelHeight;
@@ -134,7 +136,11 @@ final class SettingsPage {
         }
         // rows never closer than the skin's own row is tall
         pitch = Math.max(sy(ROW_PITCH), viewW == VIEW_WIDTH ? 0 : rowHeight);
-        if (VISIBLE_ROWS * pitch > panelHeight - sy(80) || ACTION_ROW + MAX_ROWS > 1000) {
+        visibleRows = Math.min(VISIBLE_ROWS, (panelHeight - sy(80)) / pitch);
+        UiLog.log("LAYOUT", new StringBuffer().append(viewW).append('x').append(viewH).append(" row ").append(rowWidth)
+                .append('x').append(rowHeight).append(" pitch ").append(pitch).append(" rows ").append(visibleRows)
+                .toString());
+        if (visibleRows < MIN_VISIBLE_ROWS || ACTION_ROW + MAX_ROWS > 1000) {
             throw new IllegalStateException("Row count");
         }
         originalViewChildren = view.getChildren();
@@ -400,6 +406,11 @@ final class SettingsPage {
         return popup.is_visible();
     }
 
+    /** Host test: the open popup's height (the factory places it, by a mode in the skin). */
+    int popupHeight() {
+        return popupBackground.get_height();
+    }
+
     String noteText() {
         return noteText;
     }
@@ -408,7 +419,7 @@ final class SettingsPage {
     String boundsReport(int w, int h) {
         StringBuffer out = new StringBuffer();
         for (int i = 0; i < rows.length; i++) {
-            if (i < settings.length && i < VISIBLE_ROWS) {
+            if (i < settings.length && i < visibleRows) {
                 outside(out, "row", i, rows[i], w, h);
                 outside(out, "name", i, names[i], w, h);
                 outside(out, "value", i, values[i], w, h);
@@ -460,7 +471,7 @@ final class SettingsPage {
         int width = rowWidth;
         int height = rowHeight;
         geometry(panel, panelX, panelY, width, panelHeight);
-        int shown = Math.min(settings.length, VISIBLE_ROWS);
+        int shown = Math.min(settings.length, visibleRows);
         int listHeight = Math.max(shown, 1) * pitch + (height - pitch);
         geometry(rowList, 0, 0, width, listHeight);
         rowList.set_spacingVertical(pitch - height);
@@ -559,14 +570,20 @@ final class SettingsPage {
         note.invalidate();
     }
 
+    private int shownChoices(int count) {
+        return count * pitch + sy(50) <= viewH ? count : Math.min(count, (panelHeight - sy(50)) / pitch);
+    }
+
     private void openChoices(int row) {
         activeRow = row;
         Setting setting = settings[row];
         int count = setting.count();
         int current = setting.current();
         choiceList.set_visible(true);
-        choiceList.set_height(count * pitch + sy(3));
-        popupBackground.set_height(count * pitch + sy(50));
+        // tall rows: more choices than the screen holds scroll inside the popup
+        int shown = shownChoices(count);
+        choiceList.set_height(shown * pitch + sy(3));
+        popupBackground.set_height(shown * pitch + sy(50));
         for (int i = 0; i < MAX_CHOICES; i++) {
             boolean visible = i < count;
             boolean allowed = visible && setting.blocked(i) == null;
@@ -820,7 +837,7 @@ final class SettingsPage {
         return result;
     }
 
-    private static WidgetModel required(WidgetModel root, int id) {
+    static WidgetModel required(WidgetModel root, int id) {
         WidgetModel result = findId(root, id);
         if (result == null) {
             throw new IllegalStateException(new StringBuffer("Missing stock template ").append(id).toString());

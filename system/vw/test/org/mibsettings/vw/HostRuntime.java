@@ -20,7 +20,17 @@ import org.objectweb.asm.Type;
  *  - a concrete subclass of the (patched) abstract AbstractViewHandler is generated with ASM, every abstract method
  *    returning a default value, and defined in the factory package (its package-private methods need that).
  */
-final class HostRuntime {
+public final class HostRuntime {
+    /** What the factory's generated initWidgets() does to the test's widgets: in setup() on P4521, inside init() on VWG11. */
+    static Runnable factoryWidgets;
+
+    /** Called by the generated screen class. */
+    public static void initWidgets() {
+        if (factoryWidgets != null) {
+            factoryWidgets.run();
+        }
+    }
+
     private HostRuntime() {
     }
 
@@ -119,6 +129,9 @@ final class HostRuntime {
                 mv.visitMaxs(0, 0);
                 mv.visitEnd();
                 continue;
+            }
+            if (m.getName().equals("initWidgets")) {
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "org/mibsettings/vw/HostRuntime", "initWidgets", "()V", false);
             }
             switch (r.getSort()) {
                 case Type.VOID: mv.visitInsn(Opcodes.RETURN); break;

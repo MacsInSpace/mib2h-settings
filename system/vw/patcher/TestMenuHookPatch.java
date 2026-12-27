@@ -140,7 +140,11 @@ public final class TestMenuHookPatch {
             String pType = patched.tryCatchBlocks.get(i + 1).type;
             check(sType == null ? pType == null : sType.equals(pType), "factory handler kept in " + stock.name);
         }
-        if (atStart) {
+        MethodInsnNode widgets = atStart && stock.name.equals("init") ? PatchMenuHook.widgetsInInit(stock) : null;
+        if (widgets != null) {
+            int w = a.indexOf(widgets);
+            check(matchPos[w] < at && at < matchPos[w + 1], hook + " right after the factory widgets in " + stock.name);
+        } else if (atStart) {
             check(at < matchPos[0], hook + " before the first factory instruction of " + stock.name);
         } else {
             int last = a.size() - 1;

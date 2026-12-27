@@ -45,6 +45,7 @@ public final class TestUi {
         sliderWindow();
         pageLifecycle();
         seatCanvas();
+        tallRows();
         missingDonorKeepsFactory();
         otherViewsUntouched();
         offSwitchAndFailure();
@@ -618,8 +619,17 @@ public final class TestUi {
         }
         grid.setChildren(tiles);
         view.setChildren(new WidgetModel[] {grid});
+        // the factory's own set-up gives the list its parts again (VWG11: inside init()): ours must come after it
+        final int[] built = new int[1];
+        HostRuntime.factoryWidgets = () -> {
+            built[0]++;
+            grid.setWidgetCloneFactory(factory);
+            grid.setListItemTransfer(transfer);
+        };
         Object handler = HostRuntime.createdHandler(view);
         start(handler);
+        HostRuntime.factoryWidgets = null;
+        check(built[0] == 1, "the factory set its widgets up: " + built[0]);
         HomeTile t = MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
         check(t != null && t.isAttached(), "HOME tile attached");
         WidgetModel[] now = grid.getChildren();
@@ -987,6 +997,39 @@ public final class TestUi {
         check(!page.isPopupVisible(), "800x480: choices close");
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "deinit");
+    }
+
+    /** 800x480 with the factory's rows taller than on the SEAT (K3342, mib2h-settings issue 6): fewer rows, never no page. */
+    static void tallRows() throws Exception {
+        int[][] cases = {{60, 5}, {70, 5}, {71, 4}, {80, 4}, {88, 4}, {89, 3}, {100, 3}};
+        for (int[] c : cases) {
+            String what = "800x480, row " + c[0] + ": ";
+            hookEnv("tall" + c[0], 5);
+            Tree t = tree("SMI_SETUP_MAIN", 800, 480, true);
+            SettingsPage.required(t.view, SettingsPage.ID_GREY_BAR).set_height(c[0]);
+            Object handler = HostRuntime.createdHandler(t.view);
+            start(handler);
+            check(MenuHook.attachedCount() == 1, what + "page attached");
+            SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+            installSetter(Path.of(MenuHook.appsDir));
+            check(readLog().indexOf(" rows " + c[1]) >= 0, what + c[1] + " rows");
+            check(page.rowCount() == 6 && page.scrollLimit() > 0, what + "all 6 apps, the rest scrolls: " + page.scrollInfo());
+            check(page.boundsReport(800, 480).length() == 0, what + "rows inside: " + page.boundsReport(800, 480));
+            page.action(SettingsPage.ACTION_ROW);
+            page.action(SettingsPage.ACTION_ROW);
+            int opened = 0;
+            for (int i = 0; i < page.rowCount(); i++) {
+                page.action(SettingsPage.ACTION_ROW + i);
+                if (page.isPopupVisible()) {
+                    opened++;
+                    check(page.popupHeight() <= 480, what + "choices of row " + i + " fit: " + page.popupHeight());
+                    page.action(SettingsPage.ACTION_DISMISS);
+                }
+            }
+            check(opened > 3, what + "choices opened: " + opened);
+            HostRuntime.setLifeCycle(handler, 3);
+            HostRuntime.call(handler, "deinit");
+        }
     }
 
     static void otherViewsUntouched() throws Exception {

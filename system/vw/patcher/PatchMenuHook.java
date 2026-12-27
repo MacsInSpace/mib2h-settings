@@ -27,6 +27,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * BuildNativeHook (MHI2-Carplay-Maps src/vc-menu, GPL-3.0); here every call is guarded (buildtools/Guard.java).
  *
  *   init(Z)V       first                   MenuHook.attach(this)   (before the factory View.init)
+ *                  VWG11 generation: after init's own initWidgetTree(). There setup() doesn't exist and init() builds the
+ *                  factory widgets itself, which put the menu list's own parts back over ours (issue 365 of
+ *                  mib2h-cluster-map: no tile, MENU stopped answering; found and car-tested by frekbou on K3342)
  *   activate()V    before its one RETURN   MenuHook.refresh(this)
  *   deinit()V      before its one RETURN   MenuHook.detach(this)
  *   destroy()V     before its one RETURN   MenuHook.detach(this)
@@ -113,7 +116,12 @@ public final class PatchMenuHook {
             call.add(new VarInsnNode(Opcodes.ALOAD, 0));
             MethodInsnNode invoke = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, hook[2], desc, false);
             call.add(invoke);
-            method.instructions.insert(call);
+            MethodInsnNode widgets = widgetsInInit(method);
+            if (widgets == null) {
+                method.instructions.insert(call);
+            } else {
+                method.instructions.insert(widgets, call);
+            }
             Guard.wrapCall(node.name, method, invoke, Guard.popArgsReturnZero(invoke.desc));
         }
         MethodNode fatal = method(node, "fatalError", "(Ljava/lang/RuntimeException;)V");
@@ -138,6 +146,18 @@ public final class PatchMenuHook {
         expect(calls == 5, "helper call count " + calls);
         Guard.checkAllGuarded(node, HELPER_PACKAGE);
         return node;
+    }
+
+    /** init()'s own call that builds the factory widgets (VWG11), or null where setup() does it. */
+    static MethodInsnNode widgetsInInit(MethodNode init) {
+        MethodInsnNode found = null;
+        for (AbstractInsnNode insn : init.instructions) {
+            if (insn instanceof MethodInsnNode && ((MethodInsnNode) insn).name.equals("initWidgetTree")) {
+                expect(found == null, "initWidgetTree twice in init");
+                found = (MethodInsnNode) insn;
+            }
+        }
+        return found;
     }
 
     static ClassNode read(byte[] bytes) {

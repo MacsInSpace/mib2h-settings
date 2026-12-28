@@ -39,6 +39,17 @@ app mib-cluster-map
 # line: then every row shows. ownjava: this unit takes the add-ons with their own jar (the
 # speed over the map, the touchpad cursor, the soft keys).
 
+# Both maps at once, counts within seconds, no setting is changed; the unit's restart undoes it.
+group "Phone map on the cockpit"
+
+action maphide
+    label    "Hide the phone's map now"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_hide.sh"
+
+action mapshow
+    label    "Show the phone's map again"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_show.sh"
+
 # Android Auto and CarPlay are equals: a setting that only one of them reads goes in that
 # one's group, and neither sits in a general group the other isn't in.
 group "Android Auto"
@@ -219,6 +230,24 @@ choice CLUSTERMAP_CARPLAY_ETA
     values   iphone yes no
     names    "The iPhone decides" "Show" "Hide"
     apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+choice CLUSTERMAP_CARPLAY_WHEEL_ZOOM
+    label    "Steering wheel zooms the map"
+    values   auto 1 reverse 0
+    names    "Automatic" "On (test)" "On, other direction" "Off"
+    default  auto
+    apply    reboot
+    only     *_AU* *_POG* *_SKG13_P4526* *_VWG13_P4521* *_SEG11_K4522* *_VW48x_P1102*
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+# Taken into account when CarPlay starts; off = the car's own 16 kHz.
+choice CLUSTERMAP_CARPLAY_NAV_VOICE
+    label    "Spoken directions: clearer sound (test)"
+    values   0 24 48
+    names    "Off" "24 kHz" "48 kHz"
+    default  0
+    apply    reboot
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 # Size and position, one group for each phone, the same rows in the same order. The numbers are

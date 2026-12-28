@@ -63,7 +63,7 @@ action savelogs
 
 | Element | Required | Optional |
 |---|---|---|
-| `switch KEY` | `label`, `on`, `off` | `default`, `apply`, `level`, `help`, `label.xx` |
+| `switch KEY` | `label`, `on`, `off` | `names` (2, for on and off; default "On" "Off"), `default`, `apply`, `level`, `help`, `label.xx` |
 | `tristate KEY` | `label`, `values` (3, first is the auto value) | `names`, ... |
 | `choice KEY` | `label`, `values` (2-16) | `names`, `fits KEY2`, ... |
 | `slider KEY` | `label`, `limits MIN MAX STEP` (integers) | `unit`, ... |
@@ -99,6 +99,7 @@ group "Keys"
 A page from before `under` (2026-12-26) ignores it and shows the group on the first level.
 
 Groups are sub-pages: an app with more than one group opens to its group list. Settings
+before the first group are rows of that first level, above the groups: for what is used most. Settings
 marked `level advanced` sit behind an "Advanced" row at the end of their group.
 
 App property `remember PATH`: the app's own file of the owner's choices. After a save,
@@ -153,7 +154,9 @@ choice LAYOUT
 | `alias RAW VALUE` | another spelling of a value the app accepts when reading |
 | `writer PATH` | (app or setting) the app's own setter, run as `writer KEY VALUE` |
 
-`flag` holds switches only, with `on`/`off` set to `absent`/`present`.
+`flag` holds switches only, with `on`/`off` set to `absent`/`present`. Without a `writer` it is
+indexed as `C` plus `F KEY PATH`: `mset.sh` makes or removes the file itself and the page reads
+the row from it each time, so it shows the real state (also after a restart, for a file in /tmp).
 
 Use `writer` when a plain write isn't enough: the file carries a checksum or a
 generation counter, a change must touch several files, or the app refuses changes in

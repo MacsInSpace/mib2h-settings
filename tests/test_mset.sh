@@ -139,6 +139,21 @@ OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
 grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep -E '(^|[ ;&|({!])(mkdir|rmdir)[ ]' > /dev/null && bad "mset.sh must not make folders" || ok
 grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep 'mv .*LOG' > /dev/null && bad "mset.sh must not rename in /tmp" || ok
 
+# a switch that is a file (index line F): made, removed, read; the store is not touched
+setup
+{ echo "F MAPOFF $T/store/map.off"; echo "C MAPOFF live absent present"; } >> "$T/root/apps/test-app.idx"
+cp "$C" "$T/c0"
+[ "$(M get test-app MAPOFF)" = absent ] && ok || bad "flag: no file reads absent"
+OUT=$(M set test-app MAPOFF present); RC=$?
+[ $RC -eq 0 ] && [ -f "$T/store/map.off" ] && [ "$(M get test-app MAPOFF)" = present ] && ok || bad "flag: file made: $RC $OUT"
+OUT=$(M set test-app MAPOFF present); RC=$?
+[ $RC -eq 0 ] && echo "$OUT" | grep -q 'already present' && ok || bad "flag: twice is harmless: $RC $OUT"
+OUT=$(M set test-app MAPOFF maybe); RC=$?
+[ $RC -ne 0 ] && [ -f "$T/store/map.off" ] && ok || bad "flag: a value outside the index refused: $RC $OUT"
+OUT=$(M set test-app MAPOFF absent); RC=$?
+[ $RC -eq 0 ] && [ ! -f "$T/store/map.off" ] && ok || bad "flag: file removed: $RC $OUT"
+same_file "$C" "$T/c0" && [ ! -f "$C.mset-bak" ] && ok || bad "flag: the store is left alone"
+
 # a setting with the app's own writer, and actions (index lines W and A)
 setup
 cat > "$T/root/apps/w-app.idx" <<EOF

@@ -406,6 +406,16 @@ final class SettingsPage {
         return popup.is_visible();
     }
 
+    /** Host test: scrolls the rows, as a finger does. */
+    void scrollRows(int y) {
+        rowList.setViewportY(y);
+    }
+
+    /** Host test: the open popup's top on the screen. */
+    int popupTop() {
+        return popupBackground.getAbsY();
+    }
+
     /** Host test: the open popup's height (the factory places it, by a mode in the skin). */
     int popupHeight() {
         return popupBackground.get_height();
@@ -609,6 +619,10 @@ final class SettingsPage {
         popupBackground.setAutoLayoutArea(new de.vw.mib.graphics.Rectangle(0, panelY, viewW, panelHeight));
         de.vw.mib.graphics.Rectangle anchor = new de.vw.mib.graphics.Rectangle();
         rows[row].getAbsBounds(anchor);
+        // getAbsBounds knows nothing of the list's scrolling: without this the choices of a scrolled row opened as far
+        // below it as the list was scrolled, off the screen (Golf, 2026-12-28)
+        int top = anchor.y - rowList.getViewport().y;
+        anchor.y = Math.max(panelY, Math.min(top, panelY + panelHeight - rowHeight));
         popupBackground.setArrowDestinationArea(anchor);
         popupBackground.set_visible(true);
         choiceList.setViewportY(0);

@@ -7,7 +7,7 @@ import java.util.Vector;
 /**
  * What the page shows, one level at a time, each in one scrolling list of up to ROWS rows:
  * the registered apps; an app's groups (skipped when it has one), those "under" a submenu behind its row; a group's settings, with an "Advanced" row last
- * when some are marked advanced; the advanced ones. Settings for other cars ("only") were dropped by Msd.
+ * when some are marked advanced (settings before the first group are rows of the app's first level); the advanced ones. Settings for other cars ("only") were dropped by Msd.
  * Only when a level has more than ROWS rows, the last row is "More" and moves to the next part.
  */
 final class Pages {
@@ -144,6 +144,13 @@ final class Pages {
             Vector menus = new Vector();
             for (int g = 0; g < a.groups.size(); g++) {
                 String name = (String) a.groups.elementAt(g);
+                if (name.length() == 0) {            // before the first group: the settings themselves, not a row to open
+                    Vector own = items(a, g, -1);
+                    for (int i = 0; path.length() == 0 && i < own.size(); i++) {
+                        out.addElement(new MsdSetting(a, (Msd.Item) own.elementAt(i)));
+                    }
+                    continue;
+                }
                 if (!name.startsWith(path)) {
                     continue;
                 }

@@ -72,9 +72,57 @@ load_app()
     return 0
 }
 
+# flag_of KEY: the file whose presence is KEY's value (index line "F KEY PATH"), or empty
+flag_of()
+{
+    FLAG=
+    while read -r T K P REST; do
+        if [ "$T" = F ] && [ "$K" = "$1" ]; then FLAG=$P; fi
+    done < "$IDX"
+    case "$FLAG" in
+        ''|/*) ;;
+        *) fail "$1: its file must be an absolute path" ;;
+    esac
+    return 0
+}
+
+flag_get()
+{
+    if [ -f "$FLAG" ]; then echo present; else echo absent; fi
+}
+
+# set_flag: the value was checked; make or remove the file, then look again
+set_flag()
+{
+    OLD=$(flag_get)
+    if [ "$OLD" = "$VAL" ]; then
+        echo "$KEY is already $VAL"
+        return 0
+    fi
+    lock
+    STORE=$FLAG
+    if ! writable; then
+        [ -n "$REMOUNT" ] || fail "$FLAG is read-only"
+        mount -uw "$REMOUNT" 2>/dev/null && REMOUNTED=$REMOUNT
+        writable || fail "$FLAG is read-only (remount of $REMOUNT failed)"
+    fi
+    if [ "$VAL" = present ]; then
+        ( : > "$FLAG" ) 2>/dev/null
+    else
+        rm -f "$FLAG"
+    fi
+    GOT=$(flag_get)
+    [ "$GOT" = "$VAL" ] || fail "$KEY: read back '$GOT', expected '$VAL'"
+    log "$APP: $KEY $OLD -> $VAL ($FLAG)"
+    echo "$KEY = $VAL"
+    return 0
+}
+
 # kv_get KEY: last KEY= line wins, like a shell sourcing the file
 kv_get()
 {
+    flag_of "$1"
+    if [ -n "$FLAG" ]; then flag_get; return 0; fi
     sed -n "s/^$1=//p" "$STORE" 2>/dev/null | tail -1 | sed 's/[ 	]*$//'
 }
 
@@ -250,6 +298,11 @@ cmd_set()
 
     # check
     [ -f "$STORE" ] && [ ! -L "$STORE" ] || fail "$APP is not installed ($STORE missing)"
+    flag_of "$KEY"
+    if [ -n "$FLAG" ]; then
+        set_flag
+        return 0
+    fi
     N=$(grep -c "^$KEY=" "$STORE")
     [ "$N" -le 1 ] || fail "$KEY appears $N times in $STORE; fix by hand first"
     OLD=$(kv_get "$KEY")

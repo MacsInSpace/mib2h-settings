@@ -375,6 +375,14 @@ switch CLUSTERMAP_AA_TOUCH_CURSOR
     apply    reboot
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
+switch CLUSTERMAP_CP_TOUCH_CURSOR
+    label    "CarPlay: touchpad cursor"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
 slider CLUSTERMAP_AA_TOUCH_SPEED
     label    "Cursor speed (percent)"
     limits   40 200 5

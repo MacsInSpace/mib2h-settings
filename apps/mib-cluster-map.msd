@@ -249,6 +249,17 @@ choice CLUSTERMAP_CARPLAY_NAV_VOICE
     apply    reboot
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
+# The unit's own big screen, not the cockpit. 0: the unit's own value (gal.json).
+group "Main screen"
+
+choice GAL_PRIMARY_DPI
+    label    "Android Auto size (DPI)"
+    values   0 120 140 160 180 200 220 240 280
+    names    "Car's own" "120 (smallest)" "140" "160" "180" "200" "220" "240" "280 (largest)"
+    default  0
+    apply    connect
+    help     "Lower: smaller text and more on the screen."
+
 # Size and position, one group for each phone, the same rows in the same order. The numbers are
 # how much of the picture the dials cover on each side: a larger number moves the map's middle,
 # and what the phone draws on it (the car, the cards), away from that side. The map still fills the

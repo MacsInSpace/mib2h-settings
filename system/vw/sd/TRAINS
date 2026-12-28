@@ -1,6 +1,9 @@
 # Trains this build was made and host-tested for (factory AbstractViewHandler pinned),
 # then the jar made for it when it is not MibSettings.jar
 MHI2_ER_VWG13_P4521
+# K4525, the same software number (1367): we don't have its firmware, so the third word is the size its
+# menu software (/ifs/lsd.jxe) must have, P4521's. The page works in a car with it (2026-12-28).
+MHI2_ER_VWG13_K4525 MibSettings.jar 55840541
 # Skoda P4526 (Piotr K, 2026-12-22): AbstractViewHandler converts to the same
 # bytes as P4521's; RefCheck, Verify and the host tests pass against its lsd.jxe;
 # lsd.sh differs only in two debug-jar version strings. Not car-tested yet.

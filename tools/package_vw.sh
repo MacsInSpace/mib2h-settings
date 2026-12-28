@@ -11,7 +11,7 @@ rm -rf "$S"; mkdir -p "$O/apps" "$O/GEM" "$O/final"
 cp "$R/build/vw/MibSettings.jar" "$O/"
 # trains with their own build: TRAINS names MibSettings-<name>.jar, built with
 #   system/vw/build.sh <that train's lsd.jar> build/vw-<name>
-for j in $(awk '!/^#/ && NF > 1 { print $2 }' "$R/system/vw/sd/TRAINS" | sort -u); do
+for j in $(awk '!/^#/ && NF > 1 && $2 != "MibSettings.jar" { print $2 }' "$R/system/vw/sd/TRAINS" | sort -u); do
     n=${j#MibSettings-}; n=${n%.jar}
     [ -f "$R/build/vw-$n/MibSettings.jar" ] || { echo "TRAINS lists $j: build build/vw-$n first"; exit 1; }
     cp "$R/build/vw-$n/MibSettings.jar" "$O/$j"

@@ -39,6 +39,17 @@ app mib-cluster-map
 # line: then every row shows. ownjava: this unit takes the add-ons with their own jar (the
 # speed over the map, the touchpad cursor, the soft keys).
 
+# Both maps at once, counts within seconds, no setting is changed; the unit's restart undoes it.
+group "Phone map on the cockpit"
+
+action maphide
+    label    "Hide the phone's map now"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_hide.sh"
+
+action mapshow
+    label    "Show the phone's map again"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_show.sh"
+
 # Android Auto and CarPlay are equals: a setting that only one of them reads goes in that
 # one's group, and neither sits in a general group the other isn't in.
 group "Android Auto"

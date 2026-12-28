@@ -39,16 +39,15 @@ app mib-cluster-map
 # line: then every row shows. ownjava: this unit takes the add-ons with their own jar (the
 # speed over the map, the touchpad cursor, the soft keys).
 
-# Both maps at once, counts within seconds, no setting is changed; the unit's restart undoes it.
-group "Phone map on the cockpit"
-
-action maphide
-    label    "Hide the phone's map now"
-    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_hide.sh"
-
-action mapshow
-    label    "Show the phone's map again"
-    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/map_show.sh"
+# Android Auto's and CarPlay's map at once, within seconds. Before the first group, so it is the
+# first row of the cluster map's own page. The file is in RAM: a unit restart shows the map again.
+switch MAP_SHOWN
+    label    "Show/hide cluster map"
+    store    flag "/tmp/clustermap.off"
+    on       absent
+    off      present
+    names    "Show" "Hide"
+    apply    live
 
 # Android Auto and CarPlay are equals: a setting that only one of them reads goes in that
 # one's group, and neither sits in a general group the other isn't in.
@@ -115,7 +114,7 @@ switch GAL_PLAYER_NVSS_DIRECT
 # Reads only; the verdict is the last line, the details go to ClusterMap/logs/hw_check.txt.
 action hwcheck
     label    "Hardware decoder check"
-    run      "card:ClusterMap/GEM/hw_check.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/hw_check.sh"
 
 switch GAL_PLAYER_REASSERT
     label    "Keep the phone's map"
@@ -161,19 +160,19 @@ switch CLUSTERMAP_KEEP_ARROWS
 # (else the script says so and changes nothing).
 action viewclassic
     label    "Map insets: Classic view"
-    run      "card:ClusterMap/GEM/view_classic.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/view_classic.sh"
     level    advanced
     needs    insets
 
 action viewlarge
     label    "Map insets: Large view"
-    run      "card:ClusterMap/GEM/view_large.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/view_large.sh"
     level    advanced
     needs    insets
 
 action viewsport
     label    "Map insets: Sport view"
-    run      "card:ClusterMap/GEM/view_sport.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/view_sport.sh"
     level    advanced
     needs    insets
 
@@ -390,7 +389,7 @@ slider CLUSTERMAP_SPEED_BADGE_BOTTOM
 
 action speedstatus
     label    "Speed: status and last lines"
-    run      "card:ClusterMap/GEM/speed_badge_status.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/speed_badge_status.sh"
 
 group "Touchpad and soft keys"
     needs    ownjava
@@ -441,7 +440,7 @@ choice CLUSTERMAP_AA_TOUCH_LOOK
 
 action cursorstatus
     label    "Cursor: status and last lines"
-    run      "card:ClusterMap/GEM/aa_touch_cursor_status.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/aa_touch_cursor_status.sh"
 
 switch CLUSTERMAP_SOFTKEY_DPAD
     label    "Soft keys around the knob = arrows"
@@ -656,7 +655,7 @@ group "Help"
 
 action status
     label    "Status and compatibility check"
-    run      "card:ClusterMap/GEM/status.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/status.sh"
 
 action savelogs
     label    "Save logs to SD"
@@ -678,7 +677,7 @@ switch GAL_PLAYER_STATS
 # Takes this page off again (green menu: ClusterMapSupport > 8); gone after a reboot.
 action pageoff
     label    "Settings page OFF (after a reboot)"
-    run      "card:ClusterMap/GEM/opt_settings_off.sh"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/GEM/opt_settings_off.sh"
 
 slider GAL_HOOK_LOG_MAX_MB
     label    "Log size (MB)"

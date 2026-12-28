@@ -162,7 +162,9 @@ def validate(path, elems):
             raise MsdError(f"line {e['line']}: flag switch: on and off are absent / present")
         if t == "switch":
             e["values"] = [one(e, "on"), one(e, "off")]
-            e["names"] = ["On", "Off"]
+            e["names"] = p.get("names") or ["On", "Off"]
+            if len(e["names"]) != 2:
+                raise MsdError(f"line {e['line']}: a switch has two names, on and off")
         elif t in ("tristate", "choice"):
             vals = p.get("values") or []
             if t == "tristate" and len(vals) != 3:
@@ -244,7 +246,11 @@ def index(elems):
             out.append(f"{k} {p[k][0]}")
     for e in elems[1:]:
         t = e["type"]
-        if t in ("switch", "tristate", "choice", "slider") and e.get("own"):
+        flag = t == "switch" and e.get("own") and e["own"][0] == "flag" and not e.get("writer")
+        if flag:
+            # mset.sh makes or removes the file itself
+            out.append(f"F {e['name']} {e['own'][1]}")
+        elif t in ("switch", "tristate", "choice", "slider") and e.get("own"):
             # stores this mset.sh doesn't write itself yet; it refuses these keys
             out.append(f"X {e['name']} own-store")
         if t in ("switch", "tristate", "choice"):

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MSD = ROOT / "tools" / "msd.py"
 HEAD = 'app x\n    title "X"\n    store kv "/mnt/app/x.conf"\n'
 BAD = {
+    "switch with three names": HEAD + 'switch A\n    label "A"\n    on 1\n    off 0\n    names a b c\n',
     "store on a card": 'app x\n    title "X"\n    store kv "/fs/sda0/x.conf"\n',
     "action on a fixed card": HEAD + 'action s\n    label "S"\n    run "/fs/sdb0/s.sh"\n',
     "flag holds a choice": HEAD + 'choice A\n    label "A"\n    store flag "/mnt/app/a"\n    values 1 2\n',
@@ -45,6 +46,9 @@ def main():
         if "W PMCP_AA_OUTPUT /mnt/app/carplaymaps/mset_writer.sh" not in idx or "X PMCP_AA_OUTPUT" in idx:
             fails += 1
             print("FAIL: writer key not indexed as C + W")
+        if "F MAP_SHOWN /tmp/clustermap.off\nC MAP_SHOWN live absent present" not in (t / "mib-cluster-map.idx").read_text():
+            fails += 1
+            print("FAIL: flag switch not indexed as F + C")
         if "X SPEEDLIMIT_MODE own-store" not in idx:
             fails += 1
             print("FAIL: own-store key not marked X")

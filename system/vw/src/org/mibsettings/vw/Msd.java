@@ -49,6 +49,8 @@ final class Msd {
         String fits;
         /** the app's own setter (mset.sh runs it): a save may take a while */
         String writer;
+        /** switch with its own store "flag": the file whose presence is the value (absent or present) */
+        String flag;
         /** action: what mset.sh runs (the page only passes the action's id) */
         String run;
     }
@@ -364,6 +366,8 @@ final class Msd {
             item.fits = t[1];
         } else if (name.equals("writer") && t.length == 2) {
             item.writer = t[1];
+        } else if (name.equals("store") && t.length == 3 && t[1].equals("flag")) {
+            item.flag = t[2];
         } else if (name.equals("run") && t.length == 2) {
             item.run = t[1];
         } else if (name.equals("limits") && t.length == 4) {
@@ -381,7 +385,9 @@ final class Msd {
             if (item.values.length != 2 || item.values[0] == null || item.values[1] == null) {
                 throw new IllegalStateException(new StringBuffer(item.key).append(": switch needs on and off").toString());
             }
-            item.names = new String[] {"On", "Off"};
+            if (item.names.length != 2) {
+                item.names = new String[] {"On", "Off"};
+            }
         } else if (item.type.equals("tristate") || item.type.equals("choice")) {
             if (item.values.length < 2) {
                 throw new IllegalStateException(new StringBuffer(item.key).append(": values").toString());
@@ -424,6 +430,12 @@ final class Msd {
                     continue;
                 }
                 app.values.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+            }
+            for (int i = 0; i < app.items.size(); i++) {
+                Item it = (Item) app.items.elementAt(i);
+                if (it.flag != null) {
+                    app.values.put(it.key, new File(it.flag).exists() ? "present" : "absent");
+                }
             }
             app.installed = true;
         } catch (Throwable error) {

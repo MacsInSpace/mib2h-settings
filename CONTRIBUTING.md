@@ -87,7 +87,8 @@ A change for one car must not change anything for the others.
 - Pin each factory class file you patch, converted with jxe2jar 9eeb45bb (another
   converter gives another file), and build from the train's own file: never ship one
   train's patched copy to another. A train that needs its own build names its jar in
-  `TRAINS`.
+  `TRAINS`. A train whose firmware nobody here has also names the size of `/ifs/lsd.jxe` there
+  (third word): `install.sh` refuses any other. Only after a car has shown the page.
 - No fixed screen positions: place the page from the canvas it finds, and leave the menu
   stock on a size you haven't tested.
 - `@Override` on every method that overrides a factory class's. When a firmware changes

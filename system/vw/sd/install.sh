@@ -65,13 +65,19 @@ for f in ${MSET_TEST_VERSION:-/net/rcc/dev/shmem/version.txt /dev/shmem/version.
 done
 say "Train: $TRAIN"
 # a line is a train, then the jar made for it if it is not MibSettings.jar (the SEAT 800x480 build)
-while read -r T J; do
+# and, for a train whose firmware we don't have, the size its menu software must have
+SIZE=
+while read -r T J Z; do
     case "$T" in ''|'#'*) continue ;; esac
     # units report a numbered variant of the train: MHI2_ER_VWG13_P4521_2
-    case "$TRAIN" in "$T"|"$T"_[0-9]*) JAR=$HERE/${J:-MibSettings.jar} ;; esac
+    case "$TRAIN" in "$T"|"$T"_[0-9]*) JAR=$HERE/${J:-MibSettings.jar}; SIZE=$Z ;; esac
 done < "$HERE/TRAINS"
 [ -n "$JAR" ] || fail "this build is made for the trains in TRAINS only. Yours is $TRAIN."
 [ -f "$JAR" ] || fail "${JAR##*/} is missing from $HERE"
+if [ -n "$SIZE" ]; then
+    GOT=$(ls -lL "${MSET_TEST_JXE:-/ifs/lsd.jxe}" 2>/dev/null | awk '{ print $5 }')
+    [ "$GOT" = "$SIZE" ] || fail "this unit's menu software is ${GOT:-?} bytes, not the $SIZE this page was made for."
+fi
 say "Jar: ${JAR##*/}"
 case "$JAR" in *' '*|*'"'*) fail "card path has a space or quote: $JAR" ;; esac
 [ -r "$LSD" ] || fail "missing $LSD"

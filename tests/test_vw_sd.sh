@@ -217,6 +217,15 @@ setup; echo 'Current train = "MHI2_ER_VWG11_K2158"' > "$T/version.txt"
 swdl
 grep -q 'FAILED' "$R" && ! grep -q '^MSET_INSTALL_OK' "$R" && same_file "$L" "$T/orig.sh" && [ ! -f "$E" ] && ok || bad "swdl: other train refused, nothing written"
 
+# a train without its firmware here: only with the menu software of the right size
+setup; echo "Current train = 'MHI2_ER_VWG13_K4525_1'" > "$T/version.txt"
+run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && [ ! -d "$MS" ] && grep -q 'not the 55840541' "$T/out" && ok || { bad "K4525: no size, refused"; cat "$T/out"; }
+dd if=/dev/zero of="$T/lsd.jxe" bs=1 count=0 seek=55840540 2>/dev/null; MSET_TEST_JXE=$T/lsd.jxe; export MSET_TEST_JXE
+run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "K4525: another size, refused"
+dd if=/dev/zero of="$T/lsd.jxe" bs=1 count=0 seek=55840541 2>/dev/null
+run install.sh; [ $? -eq 0 ] && [ -f "$MS/apps/mib-cluster-map.msd" ] && ok || { bad "K4525: the right size"; cat "$T/out"; }
+unset MSET_TEST_JXE
+
 # Skoda trains get the picture tile (#349), the others keep the rocket
 setup
 run install.sh

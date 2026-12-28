@@ -254,8 +254,8 @@ group "Main screen"
 
 choice GAL_PRIMARY_DPI
     label    "Android Auto size (DPI)"
-    values   0 120 140 160 180 200 220 240 280
-    names    "Car's own" "120 (smallest)" "140" "160" "180" "200" "220" "240" "280 (largest)"
+    values   0 120 130 140 150 160 170 180 190 200 220 240 280
+    names    "Car's own" "120 (smallest)" "130" "140" "150" "160" "170" "180" "190" "200" "220" "240" "280 (largest)"
     default  0
     apply    connect
     help     "Lower: smaller text and more on the screen."

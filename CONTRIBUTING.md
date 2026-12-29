@@ -1,8 +1,12 @@
 # Contributing
 
-Work in your own fork and open a pull request against `main`: one topic per pull
-request, with the car it ran on (make, full firmware train `MHI2_...`), what you did
-and the log lines that show it. No car? Say so, that's fine for docs and tools.
+Work in your own fork and open a pull request: **fixes and new cars against `main`,
+new rows and other features against `next`.** Features are tested on `next` and go
+to `main` once they have worked in cars.
+
+One topic per pull request, with the car it ran on (make, full firmware train
+`MHI2_...`), what you did and the log lines that show it. No car? Say so, that's
+fine for docs and tools.
 
 To add your app's settings you don't need to change this repository at all: see
 [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md).

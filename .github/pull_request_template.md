@@ -1,4 +1,5 @@
-<!-- The rules this is checked against: CONTRIBUTING.md, "Rules for every pull request". -->
+<!-- The rules this is checked against: CONTRIBUTING.md, "Rules for every pull request".
+A fix or a new car goes to main, a new feature to next. -->
 
 **What it does, and for which cars:**
 

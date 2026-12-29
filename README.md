@@ -4,6 +4,9 @@
 MIB2 Standard, MIB3 or `MHI2Q_`. (This project was called `mib-settings` until 2026-12-26. The folder on the
 card and the unit is still `MibSettings`.)
 
+**News and test builds:** [Telegram channel](https://t.me/mib2h) · **Talk:** [Telegram chat](https://t.me/MIB2Htalk) ·
+**Faults:** [issues](https://github.com/mib2h/mib2h-settings/issues), so they don't get lost
+
 A shared settings app for VW, Skoda, SEAT and Audi. Mods register their options with one small text file; owners get
 one place in the car's own menus to see and change them, by touch or with the MMI knob.
 

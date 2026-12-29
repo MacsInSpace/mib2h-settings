@@ -1,8 +1,9 @@
 # Contributing
 
-Work in your own fork and open a pull request: **fixes and new cars against `main`,
-new rows and other features against `next`.** Features are tested on `next` and go
-to `main` once they have worked in cars.
+Work in your own fork and open a pull request **against `next`**, whatever it is: a
+fix, a new car or a new row. GitHub suggests `main`, so please change that. Already
+working on something for `main`? That's fine, send it there. Everything is tested on
+`next` first, and features go to `main` once they have worked in three cars.
 
 One topic per pull request, with the car it ran on (make, full firmware train
 `MHI2_...`), what you did and the log lines that show it. No car? Say so, that's

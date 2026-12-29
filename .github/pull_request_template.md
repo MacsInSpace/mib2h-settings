@@ -1,5 +1,6 @@
 <!-- The rules this is checked against: CONTRIBUTING.md, "Rules for every pull request".
-A fix or a new car goes to main, a new feature to next. -->
+Please open it against next, not main: fixes, new cars and features alike.
+Already started on it for main? That's fine, leave it there. -->
 
 **What it does, and for which cars:**
 

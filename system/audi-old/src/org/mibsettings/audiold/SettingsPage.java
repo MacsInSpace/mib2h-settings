@@ -53,6 +53,8 @@ final class SettingsPage {
     private int choosingRow;
     private Setting[] shown = new Setting[0];
     private String[] texts = new String[0];
+    /** Above the shown choices; null on a level. */
+    private String heading;
     private boolean open;
     private boolean failed;
     private boolean switching;
@@ -410,14 +412,16 @@ final class SettingsPage {
         shown = pages.rows();
         String[] text = new String[shown.length];
         for (int i = 0; i < text.length; i++) {
-            // the list is narrow: a number of settings would push the name out
-            text[i] = shown[i] instanceof Pages.Link && ((Pages.Link) shown[i]).countOnly() ? shown[i].label()
+            // the list is narrow: a number of settings would push the name out; an action has no value
+            text[i] = shown[i] instanceof Pages.Link && ((Pages.Link) shown[i]).countOnly()
+                    || shown[i].valueText().length() == 0 ? shown[i].label()
                     : new StringBuffer(shown[i].label()).append(": ").append(shown[i].valueText()).toString();
         }
         if (text.length == 0) {
             text = new String[] {hint == null || hint.length() == 0 ? "Nothing to show." : hint};
             hint = null;
         }
+        heading = null;
         show(text, focusRow, hint);
     }
 
@@ -427,32 +431,39 @@ final class SettingsPage {
         for (int i = 0; i < text.length; i++) {
             text[i] = i == now ? new StringBuffer(choosing.choice(i)).append(" (now)").toString() : choosing.choice(i);
         }
-        show(text, now < 0 ? 0 : now, choosing.label());
+        heading = choosing.heading();
+        show(text, now < 0 ? 0 : now, null);
     }
 
     /**
-     * Shows a level: its items, and the hint right below the focused one. The list turns whole pages, so when the hint
-     * would fall on the next page, blank lines move both there. The menu is never without a row that can have the
-     * cursor: ours come first, then the factory's go.
+     * Shows a level: what is being chosen (its name, or an action's warning) above everything, the items, and the hint
+     * right below the focused one. The list turns whole pages, so when the hint would fall on the next page, blank
+     * lines move both there. The menu is never without a row that can have the cursor: ours come first, then the
+     * factory's go.
      */
     private void show(String[] items, int focusItem, String hint) {
         int n = Math.min(items.length, ROWS);
         int at = focusItem < n ? focusItem : 0;
         texts = items;
+        String[] above = wrap(heading);
         String[] hints = wrap(hint);
         int perPage = menu.getVisibleRows();
+        int place = (above.length + at) % perPage;
         int blanks = 0;
-        if (hints.length > 0 && hints.length < perPage && at % perPage + hints.length >= perPage) {
-            blanks = perPage - at % perPage;
+        if (hints.length > 0 && hints.length < perPage && place + hints.length >= perPage) {
+            blanks = perPage - place;
         }
         switching = true;
         int line = 0;
-        Row target = rows[at + blanks];
+        Row target = rows[above.length + at + blanks];
         try {
             generation++;
             entry.want(false);
             for (int i = 0; i < LINES; i++) {
                 rows[i].want(rows[i] == target);
+            }
+            for (int i = 0; i < above.length; i++) {
+                rows[line++].show(above[i], -1);
             }
             for (int i = 0; i < n; i++) {
                 for (int b = 0; i == at && b < blanks; b++) {

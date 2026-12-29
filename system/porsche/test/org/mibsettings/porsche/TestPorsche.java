@@ -151,9 +151,13 @@ public final class TestPorsche {
         Path store = tmp.resolve("conf");
         Files.write(store, "A=1\nB=2\nC=x\n".getBytes());
         String app = "demo" + ProcessHandle.current().pid(); // mset.sh locks per app: two builds may run at once
+        // an action: its own script and a warning
+        Path go = tmp.resolve("go.sh");
+        Files.write(go, "#!/bin/sh\necho It went.\n".getBytes(StandardCharsets.UTF_8));
         String msd = "app " + app + "\n    title \"Demo\"\n    store kv \"" + store + "\"\n\n"
                 + "switch A\n    label \"Switch A\"\n    on 1\n    off 0\n\n"
-                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n";
+                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n"
+                + "\naction go\n    label \"Do a thing\"\n    run \"" + go + "\"\n    confirm \"It takes a moment.\"\n";
         Files.write(apps.resolve(app + ".msd"), msd.getBytes(StandardCharsets.UTF_8));
         Process idx = new ProcessBuilder("python3", "-I", repo + "/tools/msd.py", apps.resolve(app + ".msd").toString(),
                 apps.toString()).redirectErrorStream(true).start();
@@ -217,12 +221,12 @@ public final class TestPorsche {
         ((MenuItemController) p.factoryRows().elementAt(3)).setVisible(false);
         check(factoryShown(p) == 0, "rows the car switches meanwhile stay hidden");
         press(p, 0);
-        check(visibleRows(p) == 2, "the app's settings");
+        check(visibleRows(p) == 3, "the app's settings");
         int a = find(p, "Switch A");
         int b = find(p, "Only on the card");
         String was = p.row(a).second();
         press(p, b);
-        check(visibleRows(p) == 2 && p.row(b).second().endsWith(MsdSetting.INSTALL_TIME), "an install-time setting says why");
+        check(visibleRows(p) == 3 && p.row(b).second().endsWith(MsdSetting.INSTALL_TIME), "an install-time setting says why");
 
         press(p, a);
         int now = -1;
@@ -241,6 +245,20 @@ public final class TestPorsche {
         check(new String(Files.readAllBytes(store)).contains("A=0"), "saved to the file");
         check(!p.row(a).second().startsWith(was) && p.row(a).second().contains("Saved"),
                 "new value and result: " + p.row(a).second());
+
+        // an action: only its name; pressed again beside its warning, it runs
+        int g0 = find(p, "Do a thing");
+        check(p.row(g0).second().equals(""), "no value: " + p.row(g0).second());
+        press(p, g0);
+        check(visibleRows(p) == 1 && p.row(0).title().equals("Do a thing") && p.row(0).second().equals("")
+                && p.row(SettingsPage.BACK_ROW).second().equals("It takes a moment."), "its name to press, and its warning: "
+                + p.row(SettingsPage.BACK_ROW).second());
+        press(p, 0);
+        check(p.row(g0).second().equals(MsdSetting.RUNNING), "running is shown: " + p.row(g0).second());
+        Saver.awaitForTest();
+        Saver.runPendingForTest();
+        check(p.row(g0).title().equals("Do a thing") && p.row(g0).second().equals("It went."), "what its script said: "
+                + p.row(g0).second());
 
         // two presses before the first is handled: the second belongs to a list that is gone
         p.pressed(p.row(a));

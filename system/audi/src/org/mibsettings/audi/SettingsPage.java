@@ -380,7 +380,9 @@ final class SettingsPage {
         shown = pages.rows();
         String[] text = new String[shown.length];
         for (int i = 0; i < text.length; i++) {
-            text[i] = new StringBuffer(shown[i].label()).append(": ").append(shown[i].valueText()).toString();
+            // an action has no value
+            text[i] = shown[i].valueText().length() == 0 ? shown[i].label()
+                    : new StringBuffer(shown[i].label()).append(": ").append(shown[i].valueText()).toString();
         }
         if (text.length == 0) {
             text = new String[] {hint == null || hint.length() == 0 ? "Nothing to show." : hint};
@@ -394,7 +396,7 @@ final class SettingsPage {
         for (int i = 0; i < text.length; i++) {
             text[i] = i == now ? new StringBuffer(choosing.choice(i)).append(" (now)").toString() : choosing.choice(i);
         }
-        show(text, now < 0 ? 0 : now, choosing.label());
+        show(text, now < 0 ? 0 : now, choosing.heading());
     }
 
     /** The menu is never without a row and the cursor never on a hidden one: show, move the cursor, then hide. */

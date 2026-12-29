@@ -110,6 +110,8 @@ final class SettingsPage {
     private final Vector listeners = new Vector();
     private final Cloner cloner = new Cloner(1049000000);
     private int activeRow = -1;
+    /** the line under the rows holds the open action's warning */
+    private boolean warning;
     private String noteText = "";
     private boolean attached;
 
@@ -611,10 +613,9 @@ final class SettingsPage {
         // Visibility changes initialize the native list viewport: show first, then set the position.
         popup.set_visible(true);
         choiceList.validateList();
-        if (current >= 0) {
-            choiceList.setActivatedIndex(current);
-            choiceList.set_selectedIndex(current);
-        }
+        // -1 (an action, or a stored value that is none of these): no mark, not the last popup's either
+        choiceList.setActivatedIndex(current);
+        choiceList.set_selectedIndex(current < 0 ? 0 : current);
         popupBackground.set_layoutAutomatically(true);
         popupBackground.setAutoLayoutArea(new de.vw.mib.graphics.Rectangle(0, panelY, viewW, panelHeight));
         de.vw.mib.graphics.Rectangle anchor = new de.vw.mib.graphics.Rectangle();
@@ -630,10 +631,19 @@ final class SettingsPage {
             options[i].set_activated(i == current);
         }
         popup.repaint();
+        // the popup points at the row, so only an action's warning is left to say
+        warning = !setting.heading().equals(setting.label()) && setting.heading().length() > 0;
+        if (warning) {
+            setNote(setting.heading());
+        }
         UiLog.log(new StringBuffer("CHOICES_OPEN row=").append(row).append(" current=").append(current).toString());
     }
 
     private void closePopup() {
+        if (warning) {
+            warning = false;
+            setNote("");
+        }
         popupBackground.set_visible(false);
         popup.set_visible(false);
         activeRow = -1;

@@ -338,7 +338,7 @@ final class SettingsPage {
             text[i] = choosing.choice(i);
             below[i] = i == now ? "Set now" : "";
         }
-        show(text, below, now < 0 ? 0 : now, choosing.label());
+        show(text, below, now < 0 ? 0 : now, choosing.heading());
     }
 
     /** The list is never without a row: show ours, then hide the others. */

@@ -304,9 +304,13 @@ public final class TestAudiOld {
                     .append("\"\n    on 1\n    off 0\n");
         }
         Files.write(store, values.toString().getBytes());
+        // an action: its own script and a warning
+        Path go = tmp.resolve("go.sh");
+        Files.write(go, "#!/bin/sh\necho It went.\n".getBytes(StandardCharsets.UTF_8));
         String msd = "app " + app + "\n    title \"Demo\"\n    store kv \"" + store + "\"\n\n"
                 + "switch A\n    label \"Switch A\"\n    on 1\n    off 0\n\n"
-                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n" + rows;
+                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n" + rows
+                + "\naction go\n    label \"Do a thing\"\n    run \"" + go + "\"\n    confirm \"It takes a moment.\"\n";
         Files.write(apps.resolve(app + ".msd"), msd.getBytes(StandardCharsets.UTF_8));
         Process idx = new ProcessBuilder("python3", "-I", repo + "/tools/msd.py", apps.resolve(app + ".msd").toString(),
                 apps.toString()).redirectErrorStream(true).start();
@@ -352,12 +356,12 @@ public final class TestAudiOld {
             hidden = (AbstractLineWidget) p.factoryRows().elementAt(1);
         }
         key(p, 17);
-        check(texts(p).size() == 10 && cursor(p).startsWith("Switch A"), "the app's settings: " + texts(p));
+        check(texts(p).size() == 11 && cursor(p).startsWith("Switch A"), "the app's settings: " + texts(p));
         to(p, "Extra 3");
         Row under = p.underCursor();
         hidden.setVisible(true);
         p.factoryRowsChanged(under);
-        check(count(factoryState(p)) == 0 && texts(p).size() == 10 && cursor(p).startsWith("Extra 3"),
+        check(count(factoryState(p)) == 0 && texts(p).size() == 11 && cursor(p).startsWith("Extra 3"),
                 "a row the car shows meanwhile stays hidden, the cursor stays: " + cursor(p));
 
         // a hint at every place on the list's page: complete, on the same page, right below its row
@@ -397,7 +401,8 @@ public final class TestAudiOld {
         String was = cursor(p);
         check(was.startsWith("Switch A"), "above it");
         key(p, 17);
-        check(cursor(p).endsWith(" (now)") && hint(p).equals("Switch A"), "choices, the saved one marked: " + texts(p));
+        check(cursor(p).endsWith(" (now)") && hint(p).equals("") && texts(p).size() == 3 && texts(p).get(0).equals("Switch A"),
+                "its name above the choices, the saved one marked: " + texts(p));
         check(key(p, 15).isConsumed() && cursor(p).equals(was), "Back from the choices");
         check(up(p, 15).isConsumed(), "the release of that Back is used up too");
         key(p, 17);
@@ -413,6 +418,24 @@ public final class TestAudiOld {
         check(new String(Files.readAllBytes(store)).contains("A=0"), "saved to the file");
         check(!cursor(p).equals(was) && hint(p).startsWith("Saved.") && repaints > painted,
                 "new value and result shown and drawn: " + cursor(p) + " / " + hint(p));
+
+        // an action: only its name; pressed again under its warning, it runs
+        to(p, "Do a thing");
+        check(cursor(p).equals("Do a thing"), "no value: " + cursor(p));
+        key(p, 17);
+        check(texts(p).equals(Arrays.asList("It takes a moment.", "Do a thing")) && cursor(p).equals("Do a thing"),
+                "its warning, and its name to press: " + texts(p));
+        key(p, 15);
+        check(cursor(p).equals("Do a thing") && hint(p).equals("") && texts(p).size() == 11, "Back without running it: " + texts(p));
+        key(p, 17);
+        key(p, 17);
+        check(cursor(p).equals("Do a thing") && hint(p).equals(MsdSetting.RUNNING), "running is shown: " + hint(p));
+        Saver.awaitForTest();
+        Saver.runPendingForTest();
+        check(cursor(p).equals("Do a thing") && hint(p).equals("It went."), "what its script said: " + hint(p));
+        turn(p, -20);
+        for (int i = 0; i < 12 && !cursor(p).startsWith("Switch A"); i++) turn(p, -1);
+        check(cursor(p).startsWith("Switch A"), "back up to the first row: " + cursor(p));
 
         // two presses before the first is handled: the second belongs to a list that is gone
         p.menu().keyPressed(new KeyEvent(null, KeyEvent.KEY_PRESSED, 17, 0));
@@ -448,7 +471,7 @@ public final class TestAudiOld {
         to(p, "Cluster map");
         key(p, 17);
         check(texts(p).stream().filter(t -> t.length() > 0 && !t.startsWith("Not installed")).collect(java.util.stream.Collectors.toList())
-                .equals(Arrays.asList("Android Auto", "CarPlay", "Android Auto: size and position",
+                .equals(Arrays.asList("Show/hide cluster map: not installed", "Android Auto", "CarPlay", "Main screen", "Android Auto: size and position",
                 "CarPlay: size and position", "Speed over the map", "Touchpad and soft keys", "Model specific", "Help")), "names only: " + texts(p));
         to(p, "Model specific");
         key(p, 17);

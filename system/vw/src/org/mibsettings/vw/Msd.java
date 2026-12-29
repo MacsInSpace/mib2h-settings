@@ -53,6 +53,8 @@ final class Msd {
         String flag;
         /** action: what mset.sh runs (the page only passes the action's id) */
         String run;
+        /** action: what to know before running it, said while its choice is open */
+        String confirm = "";
     }
 
     /** Where the unit names its train (Current train = 'MHI2_ER_VWG13_P4521_2'). Host tests point it elsewhere. */
@@ -370,6 +372,8 @@ final class Msd {
             item.flag = t[2];
         } else if (name.equals("run") && t.length == 2) {
             item.run = t[1];
+        } else if (name.equals("confirm") && t.length == 2) {
+            item.confirm = t[1];
         } else if (name.equals("limits") && t.length == 4) {
             item.min = Integer.parseInt(t[1]);
             item.max = Integer.parseInt(t[2]);
@@ -400,7 +404,8 @@ final class Msd {
                 throw new IllegalStateException(new StringBuffer(item.key).append(": action needs run").toString());
             }
             item.values = new String[] {"run"};
-            item.names = new String[] {"Start"};
+            // its name is what gets pressed: "Stop" with a "Start" to press said the opposite
+            item.names = new String[] {item.label};
             item.apply = "live";
         } else if (item.type.equals("slider")) {
             if (item.step <= 0 || item.min >= item.max) {

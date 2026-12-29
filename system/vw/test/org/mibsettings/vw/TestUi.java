@@ -139,7 +139,8 @@ public final class TestUi {
                 .replace("/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf",
                         root.resolve("store/owner.conf").toString())
                 .replace("/tmp/clustermap.off", root.resolve("store/clustermap.off").toString())
-                .replace("    remount  \"/mnt/app\"\n", "");
+                .replace("    remount  \"/mnt/app\"\n", "")
+                .replace("/soft_restart.sh\"\n", "/soft_restart.sh\"\n    confirm  \"The map stops for a moment.\"\n");
         write(apps.resolve("mib-cluster-map.msd"), msd);
         for (int i = 0; i < extraApps; i++) {
             write(root.resolve("store/z" + i + ".conf"), "K=1\n");
@@ -215,10 +216,14 @@ public final class TestUi {
         MsdSetting dpi = new MsdSetting(a, item(a, "GAL_SECONDARY_DPI"));
         check(dpi.valueText().equals("138") && dpi.count() == 5 && dpi.choice(0).equals("128") && dpi.current() == 2
                 && dpi.choice(2).equals("138") && dpi.choice(4).equals("148"), "a number: shown as it is, one and ten steps around it");
-        // an action is a row with one choice; without a setter it says so
+        // an action is a row without a value; what gets pressed is its own name, never marked as in use; without a
+        // setter it says so
         MsdSetting restart = new MsdSetting(a, item(a, "restart"));
-        check(restart.isAction() && restart.count() == 1 && restart.current() == 0 && restart.valueText().equals("Start")
+        check(restart.isAction() && restart.count() == 1 && restart.current() == -1 && restart.valueText().equals("")
+                && restart.choice(0).equals("Restart the Android Auto map") && restart.choice(0).equals(restart.label())
                 && MsdSetting.NO_SETTER.equals(restart.readOnlyReason()), "action row: " + restart.valueText());
+        check(restart.heading().equals("The map stops for a moment.") && new MsdSetting(a, item(a, "hwcheck")).heading().equals("")
+                && dpi.heading().equals(dpi.label()), "said over the choices: a warning, nothing, a setting's name");
         // fits: only the picture sizes the installer listed, plus the stored one
         Msd.Item pic = item(a, "CLUSTERMAP_PICTURE");
         String[][] f = MsdSetting.fitting(pic, "std 720p", "full");
@@ -483,7 +488,7 @@ public final class TestUi {
         // Android Auto: eleven rows, then Advanced (the decoder's way to the cockpit, the priority cap, the view insets)
         page.action(SettingsPage.ACTION_ROW + 1);
         check(page.rowCount() == 12 && page.rowValue(0).equals("On") && page.rowValue(1).equals("other: 7")
-                && page.rowValue(3).equals("Start") && page.rowValue(11).equals("5 settings"),
+                && page.rowValue(3).equals("") && page.rowValue(11).equals("5 settings"),
                 "Android Auto group: " + page.rowValue(1));
         // the last rows, scrolled into sight: their choices open on the screen (the owner's Golf, 2026-12-28)
         page.scrollRows(page.scrollLimit());
@@ -509,7 +514,11 @@ public final class TestUi {
                 "saved and shown: " + page.noteText() + " / " + page.rowValue(1));
         // the restart button runs the app's action through mset.sh run; on the host its script isn't there
         page.action(SettingsPage.ACTION_ROW + 3);
-        check(page.isPopupVisible(), "restart row opens its one choice");
+        check(page.isPopupVisible() && page.noteText().equals("The map stops for a moment."),
+                "restart row opens its one choice, with its warning: " + page.noteText());
+        page.action(SettingsPage.ACTION_DISMISS);
+        check(!page.isPopupVisible() && page.noteText().equals(""), "closed without a press: no warning left");
+        page.action(SettingsPage.ACTION_ROW + 3);
         page.action(SettingsPage.ACTION_CHOICE);
         check(page.noteText().equals(MsdSetting.RUNNING), "running shown: " + page.noteText());
         Saver.awaitForTest();

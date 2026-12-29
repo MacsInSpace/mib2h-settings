@@ -72,7 +72,7 @@ Find files from where the script runs (`dirname "$0"`). Menu screens (`.esd`) us
 ### 6. No personal data in logs or commits
 
 No addresses, routes, names, phone numbers, VINs or IMSIs. Never commit run logs, unit
-files or photos with a VIN.
+files or photos with a VIN. The only Telegram links in here are our public channel and chat.
 
 ### 7. Off by default
 

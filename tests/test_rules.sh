@@ -40,6 +40,9 @@ done
 # rule 9: no firmware files, classes or build output in git
 if git rev-parse --git-dir >/dev/null 2>&1; then
     git ls-files | grep -E '\.(jar|class|jxe|so|mcf|zip)$|(^|/)build/' && bad "build output or firmware file in git (rule 9)"
+    # rule 6: only our public Telegram channel and chat. Any other link may be the invitation to the private group
+    git grep -nIE 't\.me/' -- . ':!tests' | sed -E 's#t\.me/(mib2h|MIB2Htalk)([^A-Za-z0-9_+/]|$)#\2#g' |
+        grep -E 't\.me/' && bad "a Telegram link that is not our public channel or chat (rule 6)"
 fi
 echo "rules: $FAILS failed"
 [ "$FAILS" -eq 0 ]

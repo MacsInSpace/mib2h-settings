@@ -1,0 +1,50 @@
+name: 'Problem with the settings page'
+description: 'It isn''t in the menu, looks wrong, or doesn''t save.'
+labels: ['problem']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in your own language if that is easier.
+
+        The map itself, CarPlay or Android Auto in the cockpit: please report it at [mib2h-cluster-map](https://github.com/mib2h/mib2h-cluster-map/issues/new/choose).
+  - type: input
+    id: train
+    attributes:
+      label: 'Firmware train'
+      description: '[How to find your train](https://github.com/mib2h/mib2h-cluster-map/blob/main/docs/FAQ.md#find-train)'
+      placeholder: 'MHI2_ER_VWG13_P4521'
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: 'Car and year'
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: 'Which card put the page there, and its version'
+      placeholder: 'cluster map v1.2.26'
+    validations:
+      required: true
+  - type: dropdown
+    id: wrong
+    attributes:
+      label: 'What''s wrong'
+      options:
+        - 'It isn''t in the menu'
+        - 'It opens, but looks wrong'
+        - 'A row does nothing'
+        - 'A change isn''t saved'
+        - 'Something else'
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: 'What happened'
+      description: 'A photo of the screen helps most.'
+    validations:
+      required: true

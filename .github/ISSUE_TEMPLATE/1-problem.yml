@@ -1,4 +1,4 @@
-name: 'Problem with the settings page'
+name: 'Problem or question'
 description: 'It isn''t in the menu, looks wrong, or doesn''t save.'
 labels: ['problem']
 body:
@@ -12,7 +12,7 @@ body:
     id: train
     attributes:
       label: 'Firmware train'
-      description: '[How to find your train](https://github.com/mib2h/mib2h-cluster-map/blob/main/docs/FAQ.md#find-train)'
+      description: 'Ignore a _1 or _2 at the end. [How to find your train](https://github.com/mib2h/mib2h-cluster-map/blob/main/docs/FAQ.md#find-train)'
       placeholder: 'MHI2_ER_VWG13_P4521'
     validations:
       required: true
@@ -20,6 +20,7 @@ body:
     id: car
     attributes:
       label: 'Car and year'
+      placeholder: 'VW Passat B8, 2018'
     validations:
       required: true
   - type: input
@@ -38,13 +39,14 @@ body:
         - 'It opens, but looks wrong'
         - 'A row does nothing'
         - 'A change isn''t saved'
+        - 'My car isn''t on the list, or a question'
         - 'Something else'
     validations:
       required: true
   - type: textarea
     id: more
     attributes:
-      label: 'What happened'
-      description: 'A photo of the screen helps most.'
+      label: 'What happened, photos, update_result.txt'
+      description: 'A photo of the screen helps most. Drag the files in here.'
     validations:
       required: true

@@ -46,7 +46,7 @@ if [ "$N" -gt 0 ]; then
     [ $((L1 - L2)) -eq "$N" ] || fail "expected to remove $N line(s), the result differs; lsd.sh not changed"
     grep -q '^\$J9 ' "$NEW" || fail "Java launch line missing in the result; lsd.sh not changed"
     cp -p "$LSD" "$SAVED" || fail "could not keep a copy of lsd.sh"
-    chmod 755 "$NEW" 2>/dev/null
+    chmod 777 "$NEW" 2>/dev/null      # as the factory has it
     sync
     mv -f "$NEW" "$LSD" || fail "could not replace lsd.sh"
     sync

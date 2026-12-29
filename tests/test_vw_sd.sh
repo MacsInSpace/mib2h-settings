@@ -22,7 +22,7 @@ same_file()
 setup()
 {
     rm -rf "$T"; mkdir -p "$T/app/eso/hmi/lsd/jars" "$T/app/eso/hmi/engdefs" "$T/card/MibSettings/apps" "$T/card/MibSettings/GEM" "$T/card/MibSettings/final"
-    cp /lsd/lsd.sh "$T/app/eso/hmi/lsd/lsd.sh"
+    cp /lsd/lsd.sh "$T/app/eso/hmi/lsd/lsd.sh"; chmod 777 "$T/app/eso/hmi/lsd/lsd.sh"      # the factory's mode
     cp /lsd/lsd.sh "$T/orig.sh"
     cp "$SRC/system/vw/sd/"*.sh "$SRC/system/vw/sd/TRAINS" "$T/card/MibSettings/"
     echo "jar" > "$T/card/MibSettings/MibSettings.jar"
@@ -101,6 +101,7 @@ run uninstall.sh; RC=$?
 [ ! -f "$OFFF" ] && ok || bad "uninstall removes the page switch too"
 [ ! -f "$UJ" ] && ok || bad "uninstall removes the jar from the unit"
 same_file "$L" "$T/orig.sh" && ok || bad "uninstall gives back the original lsd.sh"
+case "`ls -l "$L"`" in -rwxrwxrwx*) ok ;; *) bad "and its mode: `ls -l "$L"`" ;; esac
 [ ! -d "$T/app/eso/hmi/lsd/mibsettings" ] && ok || bad "registrations removed"
 run uninstall.sh; [ $? -eq 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "second uninstall harmless"
 

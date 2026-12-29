@@ -141,7 +141,7 @@ if [ "$INSTALLED_LINE" -eq 0 ]; then
     if [ "$OLD_LINES" -gt 0 ]; then say "lsd.sh: the earlier mib-settings line replaced."; fi
     awk -v l="$LINE" '$0 == l { s = 1; next } s && /^\$J9 / { ok = 1 } s { s = 0 } END { exit ok ? 0 : 1 }' "$NEW" ||
         fail "our line is not directly before the Java launch line"
-    chmod 755 "$NEW" 2>/dev/null
+    chmod 777 "$NEW" 2>/dev/null      # as the factory has it
     sync
     mv -f "$NEW" "$LSD" || fail "could not replace lsd.sh"
     sync

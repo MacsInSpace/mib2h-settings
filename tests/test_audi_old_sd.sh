@@ -26,7 +26,7 @@ setup()
     cp /lsd/content.kzb "$K"
     # the settings files name /mnt/app
     rm -f /mnt/app; ln -s "$T/app" /mnt/app
-    cp /lsd/lsd.sh "$D/lsd.sh"; cp /lsd/jars/* "$D/jars/"
+    cp /lsd/lsd.sh "$D/lsd.sh"; chmod 777 "$D/lsd.sh"; cp /lsd/jars/* "$D/jars/"
     cp -r "$SRC/build/sd_audi_old/." "$T/card/"; chmod -R u+w "$T"
     echo "Current train = '${1:-$TRAIN}'" > "$T/version.txt"
     (cd "$T/app" && find . -type f -exec cksum {} \;) > "$T/before"
@@ -113,6 +113,7 @@ if [ -f /cm/lsd_jar.sh ]; then
     [ $loads_any -eq 1 ] && classpath | grep -q MibSettings.jar && ok || { bad "mib-cluster-map adds a jar after us"; cat "$T/out"; }
     LSD_JAR_TEST_APP="$T/app" $SH /cm/lsd_jar.sh remove Test.jar > "$T/out" 2>&1 && loads && ok || { bad "and takes it out again"; cat "$T/out"; }
     run uninstall.sh; [ $? -eq 0 ] && same "$D/lsd.sh" /lsd/lsd.sh && ok || bad "then we go"
+    case "`ls -l "$D/lsd.sh"`" in -rwxrwxrwx*) ok ;; *) bad "lsd.sh has another mode than before: `ls -l "$D/lsd.sh"`" ;; esac
 else
     bad "mib-cluster-map's scripts are not mounted at /cm"
 fi

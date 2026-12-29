@@ -185,7 +185,7 @@ if [ "$INSTALLED_LINE" -eq 0 ]; then
     awk -v l="$LINE" -v j="$JXE" '$0 == l { s = 1; next } s && $0 == j { ok = 1 } s { s = 0 } END { exit ok ? 0 : 1 }' "$NEW" ||
         fail "our line is not directly before the lsd.jxe line"
     layout_ok "$NEW" || fail "check of the new lsd.sh failed (layout)"
-    chmod 755 "$NEW" 2>/dev/null
+    chmod 777 "$NEW" 2>/dev/null      # as the factory has it
     sync
     mv -f "$NEW" "$LSD" || fail "could not replace lsd.sh"
     sync

@@ -502,7 +502,7 @@ public final class TestUi {
         page.scrollRows(0);
         // save: Day/night -> Always dark, through the installed mset.sh
         page.action(SettingsPage.ACTION_ROW + 1);
-        check(page.isPopupVisible(), "row opens the choices");
+        check(page.isPopupVisible() && page.choiceText(2).equals("Always dark"), "row opens the choices: " + page.choiceText(2));
         page.action(SettingsPage.ACTION_CHOICE + 2);
         check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.SAVING), "saving shown: " + page.noteText());
         Saver.awaitForTest();
@@ -516,6 +516,7 @@ public final class TestUi {
         page.action(SettingsPage.ACTION_ROW + 3);
         check(page.isPopupVisible() && page.noteText().equals("The map stops for a moment."),
                 "restart row opens its one choice, with its warning: " + page.noteText());
+        check(page.choiceText(0).equals("OK") && page.choiceText(1).equals(""), "its button: " + page.choiceText(0));
         page.action(SettingsPage.ACTION_DISMISS);
         check(!page.isPopupVisible() && page.noteText().equals(""), "closed without a press: no warning left");
         page.action(SettingsPage.ACTION_ROW + 3);

@@ -413,6 +413,11 @@ final class SettingsPage {
         rowList.setViewportY(y);
     }
 
+    /** Host test: what choice i of the open popup says. */
+    String choiceText(int i) {
+        return optionLabels[i].get_text();
+    }
+
     /** Host test: the open popup's top on the screen. */
     int popupTop() {
         return popupBackground.getAbsY();
@@ -605,7 +610,8 @@ final class SettingsPage {
             options[i].set_visible(visible);
             options[i].set_enabled(true);
             options[i].set_selected(false);
-            optionLabels[i].set_text(visible ? setting.choice(i) : "");
+            // an action's name stands beside its popup, which has no room for a long one (800x480: "New name and ...")
+            optionLabels[i].set_text(!visible ? "" : setting.isAction() ? "OK" : setting.choice(i));
             optionLabels[i].set_alpha(allowed ? 255 : 96);
             optionLabels[i].invalidate();
             options[i].repaint();

@@ -182,6 +182,6 @@ the app's writer refuses one that doesn't fit.
 An action is indexed as `A ID PATH`. `mset.sh run APP ID` runs only that path (a
 `card:FOLDER/FILE` is looked for on every card and stick), under the app's lock. Exit 0
 and 3 (nothing to do) count as done; the page shows the script's last line. Its row on the
-page is the label without a value; opened, it offers the label to press, and says the
-`confirm` text while it waits. (Pages from before 2026-12-30 show "Start" as value and
+page is the label without a value; opened, it offers the label to press (VW: "OK", beside
+the row's label), and says the `confirm` text while it waits. (Pages from before 2026-12-30 show "Start" as value and
 choice, and leave the `confirm` text out.)

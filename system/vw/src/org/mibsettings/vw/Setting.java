@@ -42,6 +42,11 @@ abstract class Setting {
         return false;
     }
 
+    /** true for a row that does something ("Stop") instead of holding a value. */
+    boolean isAction() {
+        return false;
+    }
+
     /** Row value text: the saved choice, or invalidText() when there is none. */
     String valueText() {
         int current = current();

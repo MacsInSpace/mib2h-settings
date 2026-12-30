@@ -29,8 +29,9 @@ The car log (`/tmp/mib-settings-ui.log`) should show `HOME_TILE_TAP`, `OWN_VIEW_
 
 ## The row menu
 
-Status: host-tested with the firmware's own `FlowList` on all 17 trains that have it. **Not tried
-in a car yet.**
+Status: host-tested with the firmware's own `FlowList` on all 17 trains that have it. In a car:
+`K3342`, 27 Dec 2026 (issue 6): the icon shows, a tap opens the page, saving works. On an emulated
+`K3342` we saw on 30 Dec 2026 that the icon sat in the corner of its tile: see "The icon's place".
 
 These firmwares have two main menus: the grid (view `Sgm`) and a row of tiles to swipe through
 (view `Fd`). The skin's `Resources/skinN/info.txt` picks one: `DefaultMenuMode=Grid` or
@@ -48,7 +49,7 @@ Before 28 Dec 2026 we only knew the grid, so cars with the row got no icon (issu
   P0627), 99527939 / 89967929 (the others).
 - The row counts as the row only if its list is inside too: 78590 is also in another screen
   (`Fs`) on K3342, K3332, K3333 and K3343.
-- The icon goes in the place of the tile's image called `Icon`, the text in `SettingName`. The
+- The icon goes in the place of the tile's image called `Icon` (see below), the text in `SettingName`. The
   list shows that text only for the tile in the middle, through the tile's `effectWidgetRefs`;
   the copy has its own.
 - Choosing our tile sends the factory its number, one more than it knows. It is used for the
@@ -58,6 +59,27 @@ Before 28 Dec 2026 we only knew the grid, so cars with the row got no icon (issu
 
 In the log: `HOME_TILE_SEED_ROW`, then the same lines as for the grid. If no main menu was
 recognised, `SCREEN_SEEN <name> <id>` names the first 40 screens the unit made.
+
+## The icon's place
+
+The factory's icon pictures are not the size of their box. They are drawn unscaled around the middle of it, so a
+picture can reach past its box. Measured in the firmware's `images.mcf` and in its menu screens (30 Dec 2026):
+
+| Menu | Tile | Icon's box | Picture | Middle of the drawing |
+|---|---|---|---|---|
+| Grid, `P4521` | 295x234 | 235x154 | 235x154 | middle |
+| Grid, `K3342` | 150x150 | 147x150 | 150x150 | 38 % of the height, the label below it |
+| Row, VW `K3342`, `K3332`, `P3301`, `P0627` | 196x200 | 102x102 or 136x136 | 196x200 | 36 % of the height, its reflection below |
+| Row, Skoda `K3333`, `K3343` | 220x240 | 220x240 | 130x130 | middle |
+| Row, Skoda `P4518`, `P4526` | 313x266 | 163x136 or 217x181 | 120x120 or 198x198 | middle |
+| Row, SEAT | 400x200 | 150x150 or 150x135 | 170x150 or 153x135 | 43 % or 37 % |
+
+- Grid: an icon as big as the tile was taken for a background until 30 Dec 2026, so the rocket lay on top of the
+  radio. Now the image called `Icon` is replaced whatever its size, and ours goes above the label.
+- Row, VW: ours goes to the same height as the stock drawings and takes no part in the tile's layout, which would put
+  it 28 pixels lower. Looked at on an emulated `K3342`.
+- Row, other brands: ours goes where the stock box goes. On a SEAT that is 11 to 17 pixels lower than the stock
+  drawings. Nobody has seen it yet.
 
 ## Checked on P4521 (owner's Golf)
 

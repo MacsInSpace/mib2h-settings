@@ -91,9 +91,14 @@ final class MsdSetting extends Setting {
         return names[i];
     }
 
+    /** An action's one choice is its name already: what is left to say is its warning, if it has one. */
+    String heading() {
+        return isAction() ? item.confirm : item.label;
+    }
+
     int current() {
         if (isAction()) {
-            return 0;
+            return -1;
         }
         if (!app.installed) {
             return -1;
@@ -111,6 +116,9 @@ final class MsdSetting extends Setting {
     }
 
     String invalidText() {
+        if (isAction()) {
+            return "";
+        }
         if (!app.installed) {
             return "not installed";
         }

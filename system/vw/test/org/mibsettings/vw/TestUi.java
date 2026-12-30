@@ -139,7 +139,8 @@ public final class TestUi {
                 .replace("/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf",
                         root.resolve("store/owner.conf").toString())
                 .replace("/tmp/clustermap.off", root.resolve("store/clustermap.off").toString())
-                .replace("    remount  \"/mnt/app\"\n", "");
+                .replace("    remount  \"/mnt/app\"\n", "")
+                .replace("/soft_restart.sh\"\n", "/soft_restart.sh\"\n    confirm  \"The map stops for a moment.\"\n");
         write(apps.resolve("mib-cluster-map.msd"), msd);
         for (int i = 0; i < extraApps; i++) {
             write(root.resolve("store/z" + i + ".conf"), "K=1\n");
@@ -215,10 +216,14 @@ public final class TestUi {
         MsdSetting dpi = new MsdSetting(a, item(a, "GAL_SECONDARY_DPI"));
         check(dpi.valueText().equals("138") && dpi.count() == 5 && dpi.choice(0).equals("128") && dpi.current() == 2
                 && dpi.choice(2).equals("138") && dpi.choice(4).equals("148"), "a number: shown as it is, one and ten steps around it");
-        // an action is a row with one choice; without a setter it says so
+        // an action is a row without a value; what gets pressed is its own name, never marked as in use; without a
+        // setter it says so
         MsdSetting restart = new MsdSetting(a, item(a, "restart"));
-        check(restart.isAction() && restart.count() == 1 && restart.current() == 0 && restart.valueText().equals("Start")
+        check(restart.isAction() && restart.count() == 1 && restart.current() == -1 && restart.valueText().equals("")
+                && restart.choice(0).equals("Restart the Android Auto map") && restart.choice(0).equals(restart.label())
                 && MsdSetting.NO_SETTER.equals(restart.readOnlyReason()), "action row: " + restart.valueText());
+        check(restart.heading().equals("The map stops for a moment.") && new MsdSetting(a, item(a, "hwcheck")).heading().equals("")
+                && dpi.heading().equals(dpi.label()), "said over the choices: a warning, nothing, a setting's name");
         // fits: only the picture sizes the installer listed, plus the stored one
         Msd.Item pic = item(a, "CLUSTERMAP_PICTURE");
         String[][] f = MsdSetting.fitting(pic, "std 720p", "full");
@@ -483,7 +488,7 @@ public final class TestUi {
         // Android Auto: eleven rows, then Advanced (the decoder's way to the cockpit, the priority cap, the view insets)
         page.action(SettingsPage.ACTION_ROW + 1);
         check(page.rowCount() == 12 && page.rowValue(0).equals("On") && page.rowValue(1).equals("other: 7")
-                && page.rowValue(3).equals("Start") && page.rowValue(11).equals("5 settings"),
+                && page.rowValue(3).equals("") && page.rowValue(11).equals("5 settings"),
                 "Android Auto group: " + page.rowValue(1));
         // the last rows, scrolled into sight: their choices open on the screen (the owner's Golf, 2026-12-28)
         page.scrollRows(page.scrollLimit());
@@ -497,7 +502,7 @@ public final class TestUi {
         page.scrollRows(0);
         // save: Day/night -> Always dark, through the installed mset.sh
         page.action(SettingsPage.ACTION_ROW + 1);
-        check(page.isPopupVisible(), "row opens the choices");
+        check(page.isPopupVisible() && page.choiceText(2).equals("Always dark"), "row opens the choices: " + page.choiceText(2));
         page.action(SettingsPage.ACTION_CHOICE + 2);
         check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.SAVING), "saving shown: " + page.noteText());
         Saver.awaitForTest();
@@ -509,7 +514,12 @@ public final class TestUi {
                 "saved and shown: " + page.noteText() + " / " + page.rowValue(1));
         // the restart button runs the app's action through mset.sh run; on the host its script isn't there
         page.action(SettingsPage.ACTION_ROW + 3);
-        check(page.isPopupVisible(), "restart row opens its one choice");
+        check(page.isPopupVisible() && page.noteText().equals("The map stops for a moment."),
+                "restart row opens its one choice, with its warning: " + page.noteText());
+        check(page.choiceText(0).equals("OK") && page.choiceText(1).equals(""), "its button: " + page.choiceText(0));
+        page.action(SettingsPage.ACTION_DISMISS);
+        check(!page.isPopupVisible() && page.noteText().equals(""), "closed without a press: no warning left");
+        page.action(SettingsPage.ACTION_ROW + 3);
         page.action(SettingsPage.ACTION_CHOICE);
         check(page.noteText().equals(MsdSetting.RUNNING), "running shown: " + page.noteText());
         Saver.awaitForTest();
@@ -683,6 +693,33 @@ public final class TestUi {
         HostRuntime.call(handler, "deinit");
         check(grid.getChildren() == tiles && grid.getWidgetCloneFactory() == factory && grid.getListItemTransfer() == transfer,
                 "deinit: exact stock list back");
+        // K3342's grid (toolbox: user-switchable menu mode): the icon's picture is as big as the tile (TS180Max: two icons)
+        hookEnv("home-whole");
+        WidgetModel[] whole = new WidgetModel[2];
+        for (int i = 0; i < 2; i++) {
+            ListItem tile = new ListItem();
+            tile.set_width(150);
+            tile.set_height(150);
+            Button b = new Button();
+            b.set_width(150);
+            b.set_height(150);
+            TextArea label = text("TextArea", 760 + i);
+            label.set_y(114);
+            b.setChildren(new WidgetModel[] {image("Background", 740 + i, 150, 150), image("Icon", 750 + i, 147, 150), label});
+            tile.setChildren(new WidgetModel[] {b});
+            whole[i] = tile;
+        }
+        grid.setChildren(whole);
+        Object wholeHandler = HostRuntime.createdHandler(view);
+        start(wholeHandler);
+        WidgetModel ours = MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) wholeHandler).tile();
+        WidgetModel rocket = SettingsPage.find(ours, "MSET_TILE_ICON");
+        check(SettingsPage.find(ours, "Icon") == null && SettingsPage.find(ours, "Background") != null
+                && SettingsPage.find(whole[0], "Icon") != null, "a picture as big as the tile is the icon too: only ours is left");
+        check(rocket.get_width() == 102 && rocket.get_height() == 102 && rocket.get_x() == 22 && rocket.get_y() == 6,
+                "in the middle above the label: " + rocket.get_x() + "," + rocket.get_y() + " " + rocket.get_width());
+        HostRuntime.setLifeCycle(wholeHandler, 3);
+        HostRuntime.call(wholeHandler, "deinit");
         // Page off in the green menu hides the tile too
         hookEnv("home-off");
         Files.write(Path.of(MenuHook.appsDir).getParent().resolve("OFF"), new byte[0]);
@@ -762,6 +799,7 @@ public final class TestUi {
             b.setChildren(new WidgetModel[] {box, name});
             tile.setChildren(new WidgetModel[] {b});
             tile.set_effectWidgetRefs(new WidgetModel[] {name});
+            SettingsPage.find(tile, "Icon").set_layoutable(true);
             tiles[i] = tile;
         }
         flow.setChildren(tiles);
@@ -780,6 +818,7 @@ public final class TestUi {
         WidgetModel icon = SettingsPage.find(t.tile(), "MSET_TILE_ICON");
         check(icon instanceof TileIcon && icon.get_width() == 76 && SettingsPage.find(t.tile(), "Icon") == null
                 && SettingsPage.find(t.tile(), "Background") != null, "row: icon in the icon's place, background kept");
+        check(icon.is_layoutable(), "row: the tile's layout moves our icon to the middle, as the stock one");
         check(SettingsPage.find(tiles[0], "Icon") != null && tiles[0].get_name().equals("ListItem0"), "row: stock tile untouched");
 
         // the factory's list works with it: 20 tiles, ours chosen, its label shown and the neighbour's not
@@ -831,6 +870,38 @@ public final class TestUi {
         flow.init(view);
         flow.performLayout();
         check(flow.getEnabledItemCount() == 19 && flow.getItem(18) == tiles[18], "row: our number remembered without our tile does no harm");
+
+        // VW's row with K3342's numbers: the pictures reach past the icon's box, with their drawing at 36 % of the height
+        for (int side = 102; side <= 136; side += 34) {
+            hookEnv("row-vw-" + side);
+            WidgetModel[] vw = new WidgetModel[2];
+            for (int i = 0; i < 2; i++) {
+                ListItem tile = new ListItem();
+                tile.set_width(320);
+                tile.set_height(240);
+                Button b = new Button();
+                b.set_width(196);
+                b.set_height(200);
+                Container box = new Container();
+                box.setChildren(new WidgetModel[] {image("Background", 6003 + 10 * i, 196, 0), image("Icon", 6004 + 10 * i, side, side)});
+                TextArea name = text("SettingName", 6001 + 10 * i);
+                name.set_y(158);
+                b.setChildren(new WidgetModel[] {box, name});
+                tile.setChildren(new WidgetModel[] {b});
+                SettingsPage.find(tile, "Icon").set_layoutable(true);
+                vw[i] = tile;
+            }
+            flow.setChildren(vw);
+            Object vwHandler = HostRuntime.createdHandler(view);
+            startStock(vwHandler);
+            WidgetModel rocket = SettingsPage.find(MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) vwHandler).tile(),
+                    "MSET_TILE_ICON");
+            check(rocket.get_x() == 47 && rocket.get_y() == 21 && rocket.get_width() == 102 && rocket.get_height() == 102
+                    && !rocket.is_layoutable(), "row, VW: as high as the stock drawings, and it stays there: " + rocket.get_x() + ","
+                    + rocket.get_y() + " " + rocket.get_width() + "x" + rocket.get_height());
+            HostRuntime.setLifeCycle(vwHandler, 3);
+            HostRuntime.call(vwHandler, "deinit");
+        }
 
         // the id on another kind of list: stay out
         hookEnv("row-odd");

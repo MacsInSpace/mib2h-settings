@@ -20,7 +20,12 @@ abstract class Setting {
     /** The saved choice, or -1 when the stored value is missing or invalid. */
     abstract int current();
 
-    /** Text for the row value when current() is -1. */
+    /** Said while its choices are open: the row's name. Empty when the choices say it all. */
+    String heading() {
+        return label();
+    }
+
+    /** Text for the row value when current() is -1; empty for a row without a value. */
     abstract String invalidText();
 
     /** null when choice i can be selected now, otherwise a short reason (one line on the page). */
@@ -34,6 +39,11 @@ abstract class Setting {
 
     /** true for a row that opens another page (an app, "More") instead of a list of choices. */
     boolean isLink() {
+        return false;
+    }
+
+    /** true for a row that does something ("Stop") instead of holding a value. */
+    boolean isAction() {
         return false;
     }
 

@@ -160,9 +160,13 @@ public final class TestAudi {
         Path store = tmp.resolve("conf");
         Files.write(store, "A=1\nB=2\nC=x\n".getBytes());
         String app = "demo" + ProcessHandle.current().pid(); // mset.sh locks per app: two builds may run at once
+        // an action: its own script and a warning
+        Path go = tmp.resolve("go.sh");
+        Files.write(go, "#!/bin/sh\necho It went.\n".getBytes(StandardCharsets.UTF_8));
         String msd = "app " + app + "\n    title \"Demo\"\n    store kv \"" + store + "\"\n\n"
                 + "switch A\n    label \"Switch A\"\n    on 1\n    off 0\n\n"
-                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n";
+                + "switch B\n    label \"Only on the card\"\n    on 1\n    off 2\n    apply install\n"
+                + "\naction go\n    label \"Do a thing\"\n    run \"" + go + "\"\n    confirm \"It takes a moment.\"\n";
         Files.write(apps.resolve(app + ".msd"), msd.getBytes(StandardCharsets.UTF_8));
         Process idx = new ProcessBuilder("python3", "-I", repo + "/tools/msd.py", apps.resolve(app + ".msd").toString(),
                 apps.toString()).redirectErrorStream(true).start();
@@ -194,25 +198,26 @@ public final class TestAudi {
 
         check(key(p.row(-1), 17).isConsumed() && p.isOpen(), "press opens");
         check(count(factoryState(p)) == 0 && !p.row(-1).isVisible() && visibleRows(p) == 1
-                && text(p, 0).equals("Demo: 2 settings"), "app list: " + text(p, 0));
+                && text(p, 0).equals("Demo: 3 settings"), "app list: " + text(p, 0));
         // the car switches a row on while the page is up
         ((MenuItemController) p.factoryRows().elementAt(4)).setVisible(true);
         p.factoryRowsChanged();
         check(count(factoryState(p)) == 0, "a row the car shows meanwhile stays hidden");
         key(p.row(0), 17);
-        check(visibleRows(p) == 2, "the app's settings");
+        check(visibleRows(p) == 3, "the app's settings");
         int a = find(p, "Switch A");
         String was = text(p, a);
         int b = find(p, "Only on the card");
         key(p.row(b), 17);
-        check(visibleRows(p) == 2 && text(p, b).startsWith("Only on the card"), "install-time setting does not open");
+        check(visibleRows(p) == 3 && text(p, b).startsWith("Only on the card"), "install-time setting does not open");
         check(MsdSetting.INSTALL_TIME.equals(p.row(b).getInfolineTextEnabled()), "and says why");
 
         key(p.row(a), 17);
         int now = -1;
         int other = -1;
         for (int i = 0; i < 2; i++) if (text(p, i).endsWith(" (now)")) now = i; else other = i;
-        check(visibleRows(p) == 2 && now >= 0 && other >= 0, "choices, the saved one marked");
+        check(visibleRows(p) == 2 && now >= 0 && other >= 0 && "Switch A".equals(p.row(now).getInfolineTextEnabled()),
+                "choices, the saved one marked, and what they are for");
         check(key(p.row(now), 15).isConsumed() && text(p, a).equals(was), "Back from the choices");
         KeyEvent up = new KeyEvent(null, KeyEvent.KEY_RELEASED, 15, 0);
         p.row(a).keyReleased(up);
@@ -227,6 +232,20 @@ public final class TestAudi {
         check(!text(p, a).equals(was) && p.row(a).getInfolineTextEnabled().startsWith("Saved."),
                 "new value and result shown: " + p.row(a).getInfolineTextEnabled());
 
+        // an action: only its name; pressed again under its warning, it runs
+        int g0 = find(p, "Do a thing");
+        check(text(p, g0).equals("Do a thing"), "no value: " + text(p, g0));
+        key(p.row(g0), 17);
+        check(visibleRows(p) == 1 && text(p, 0).equals("Do a thing") && "It takes a moment.".equals(p.row(0).getInfolineTextEnabled()),
+                "its name to press, and its warning: " + text(p, 0) + " / " + p.row(0).getInfolineTextEnabled());
+        key(p.row(0), 17);
+        check(MsdSetting.RUNNING.equals(p.row(g0).getInfolineTextEnabled()), "running is shown");
+        Saver.awaitForTest();
+        Saver.runPendingForTest();
+        // said under the cursor, which stays on the first row here (this menu is on no screen)
+        check(text(p, g0).equals("Do a thing") && "It went.".equals(p.row(0).getInfolineTextEnabled()),
+                "what its script said: " + p.row(0).getInfolineTextEnabled());
+
         // two presses before the first is handled: the second belongs to a list that is gone
         p.row(a).keyPressed(new KeyEvent(null, KeyEvent.KEY_PRESSED, 17, 0));
         p.row(a).keyPressed(new KeyEvent(null, KeyEvent.KEY_PRESSED, 17, 0));
@@ -236,7 +255,7 @@ public final class TestAudi {
         key(p.row(0), 15);
 
         key(p.row(0), 15);
-        check(p.isOpen() && text(p, 0).equals("Demo: 2 settings"), "Back to the app list");
+        check(p.isOpen() && text(p, 0).equals("Demo: 3 settings"), "Back to the app list");
         check(key(p.row(0), 15).isConsumed() && !p.isOpen(), "Back closes");
         check(visibleRows(p) == 0 && p.row(-1).isVisible(), "our rows are gone, the entry is there");
         check(count(factoryState(p)) == 9, "factory rows back, with the one the car switched on");

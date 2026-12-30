@@ -197,7 +197,7 @@ final class HomeTile {
             label.set_text(TEXT);
             label.invalidate();
         }
-        placeIcon(button);
+        placeIcon(button, label == null ? 0 : label.get_y());
         DefaultPushButtonController controller = new DefaultPushButtonController();
         button.setController(controller);
         controller.setWidget(button);
@@ -213,8 +213,11 @@ final class HomeTile {
         return item;
     }
 
-    /** The stock tile's icon (its largest image smaller than the tile, any image class) becomes ours, same place. */
-    private void placeIcon(ButtonModel button) {
+    /**
+     * The stock tile's icon becomes ours, same place: the image called "Icon" (every firmware seen so far), else the
+     * largest image smaller than the tile, any image class.
+     */
+    private void placeIcon(ButtonModel button, int labelTop) {
         AbstractImage best = null;
         ContainerModel parent = null;
         Vector found = new Vector();
@@ -223,7 +226,7 @@ final class HomeTile {
         for (int i = 0; i < found.size(); i += 2) {
             AbstractImage image = (AbstractImage) found.elementAt(i);
             int area = image.get_width() * image.get_height();
-            if (row && area > 0 && "Icon".equals(image.get_name())) {
+            if (area > 0 && "Icon".equals(image.get_name())) {
                 best = image;
                 parent = (ContainerModel) found.elementAt(i + 1);
                 break;
@@ -245,10 +248,37 @@ final class HomeTile {
         icon.set_alpha(255);
         icon.set_colorEnabled(false);
         if (best != null) {
-            icon.set_x(best.get_x());
-            icon.set_y(best.get_y());
-            icon.set_width(best.get_width());
-            icon.set_height(best.get_height());
+            int x = best.get_x();
+            int y = best.get_y();
+            int w = best.get_width();
+            int h = best.get_height();
+            // a tile of the row puts its icon in the middle when it is first laid out, but only one that takes part (before
+            // 2026-12-30 ours stayed in the corner)
+            boolean laidOut = row && best.is_layoutable();
+            if (row && button.get_width() == 196 && button.get_height() == 200) {
+                // VW's row (K3342, K3332, P3301, P0627). Its pictures are as big as the tile and drawn unscaled around the
+                // middle of this smaller box. What they show sits higher, above its reflection: its middle is at 36 % of the
+                // height in all 21 of them. The other brands' tiles have other sizes.
+                w = 102;
+                h = 102;
+                x = 47;
+                y = 21;
+                laidOut = false;
+            } else if (!row && w * h >= tileArea * 9 / 10) {
+                // K3342's grid: a picture as big as the tile, its drawing above the label. Taken for a background until
+                // 2026-12-30, so the rocket lay on top of the radio.
+                int free = labelTop > y && labelTop < y + h ? labelTop - y : h * 3 / 4;
+                int size = Math.min(w, free) * 9 / 10;
+                x += (w - size) / 2;
+                y += (free - size) / 2;
+                w = size;
+                h = size;
+            }
+            icon.set_x(x);
+            icon.set_y(y);
+            icon.set_width(w);
+            icon.set_height(h);
+            icon.set_layoutable(laidOut);
             WidgetModel[] kids = parent.getChildren();
             for (int i = 0; i < kids.length; i++) {
                 if (kids[i] == best) {

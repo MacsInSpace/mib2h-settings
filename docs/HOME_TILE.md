@@ -41,7 +41,7 @@ Before 28 Dec 2026 we only knew the grid, so cars with the row got no icon (issu
 | Main menu | Trains |
 |---|---|
 | Row only | VW K3342, K3332, P3301; Skoda K3333, K3343; China P0627 |
-| Grid, owner can switch to the row | SEAT K4522, P3302, P4193, P4517, P4709; Skoda P4518, P4526 |
+| Grid, owner can switch to the row | SEAT K4522, P3302, P4193, P4517, P4708, P4709; Skoda P4518, P4526 |
 | Grid only | VW P4521; US P3659_2; China P0841, P1102 |
 
 - Same technique as the grid: both lists are template lists. Our tile is the last one.

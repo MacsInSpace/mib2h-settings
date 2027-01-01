@@ -20,6 +20,8 @@ MHI2_CN_VW48x_P1102
 MHI2_ER_SEG11_K4522
 MHI2_ER_SEG11_P4193
 MHI2_ER_SEG11_P4517
+# P4708 joined 2027-01-01: the same checks, the same MibSettings.jar byte for byte.
+MHI2_ER_SEG11_P4708
 MHI2_ER_SEG11_P4709
 # US Golf P3659: its own factory file, its own build (MibSettings-p3659.jar); the same checks
 # (2026-12-24). Not car-tested yet.

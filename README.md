@@ -27,13 +27,13 @@ than v1.2.24, so it isn't on that card yet. This repo has no downloads of its ow
 
 ## Which cars
 
-55 trains (`system/*/sd/TRAINS`). A train not listed is refused.
+56 trains (`system/*/sd/TRAINS`). A train not listed is refused.
 
 | | Car-tested | Same factory code, host-tested only |
 |---|---|---|
 | VW / Skoda (1280x640) | Golf `MHI2_ER_VWG13_P4521`, `MHI2_ER_VWG13_K4525` | Skoda `MHI2_ER_SKG13_P4526`, `MHI2_ER_SKG13_P4518`; China `MHI2_CN_VW48x_P0841`, `MHI2_CN_VW48x_P1102` |
 | Audi | A3 `MHI2_ER_AU37x_P5089`, A4 B9 `MHI2_ER_AUG22_K3346` | `MHI2_ER_AUG22_K3344` (the same firmware as `K3346`), `MHI2_ER_AUG22_P3241`, `MHI2_US_AUG22_K3345`, `MHI2_US_AUG22_K3347` (A4 B9 build); `MHI2_US_AU37x_K5512`, `MHI2_US_AU37x_P5107` (A3 build) |
-| SEAT 8" (800x480), host-tested only | | `MHI2_ER_SEG11_K4522`, `MHI2_ER_SEG11_P4193`, `MHI2_ER_SEG11_P4517`, `MHI2_ER_SEG11_P4709` (the Golf's jar; the page scales to the screen) |
+| SEAT 8" (800x480), host-tested only | | `MHI2_ER_SEG11_K4522`, `MHI2_ER_SEG11_P4193`, `MHI2_ER_SEG11_P4517`, `MHI2_ER_SEG11_P4708`, `MHI2_ER_SEG11_P4709` (the Golf's jar; the page scales to the screen) |
 | VW, own build, host-tested only | | US Golf `MHI2_US_VWG13_P3659` (`MibSettings-p3659.jar`) |
 | VW / Skoda / SEAT VWG11 generation, own build | Passat `MHI2_ER_VWG11_K3342` (800x480): opens, with frekbou's fixes to v1.2.24's page; our build of the same fixes not yet | `MHI2_ER_VWG11_K3342`, `K3332`, `P3301`; Skoda `MHI2_ER_SKG11_K3333`, `K3343`; SEAT `MHI2_ER_SEG11_P3302`; China `MHI2_CN_VW48x_P0627` (`MibSettings-vwg11.jar`, from the same sources through [system/vw/vwg11](system/vw/vwg11)) |
 | Audi TT and R8 (evohighmmikombi), own builds, host-tested only | | `MHI2_ER_AU43x_P5098`, `MHI2_ER_AU62x_P5099`, `MHI2_US_AU43x_P5124`, `P5180`, `MHI2_US_AU62x_P5125`, `P5181`, `MHI2_ER_AU62x_K3331`, `MHI2_ER_AU43x_K1074`, `MHI2_US_AU43x_K1075`, `K1083`, `MHI2_US_AU62x_K2569`, `K2588` |

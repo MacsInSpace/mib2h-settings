@@ -32,6 +32,11 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     echo "--- jar on the unit / on the card"
     ls -l "$LSD_DIR/jars/MibSettings.jar" 2>&1
     ls -l "$HERE/MibSettings.jar" 2>&1
+    echo "--- shared menu hook and the mods on it"
+    ls -l "$LSD_DIR/mhi2-ui-hook.jar" 2>&1; cat "$LSD_DIR/mhi2-ui-hook.version" 2>&1
+    grep -n 'mhi2-ui-hook' "$LSD_DIR/lsd.sh" || echo "(no line in lsd.sh)"
+    for e in "$LSD_DIR"/mhi2-ui.d/*.ext; do if [ -f "$e" ]; then echo "${e##*/}:"; cat "$e"; fi; done
+    cat /tmp/mhi2-ui-hook.log 2>&1
     echo "--- setter (saving) and HOME tile icon"
     ls -l "$LSD_DIR/mibsettings/mset.sh" "$LSD_DIR/mibsettings/tile.png" 2>&1
     echo "--- last saves (/tmp/mib-settings.log)"

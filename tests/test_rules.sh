@@ -33,6 +33,7 @@ for L in $(grep -rhoE '/tmp/[A-Za-z0-9_.-]+\.log' core system | sort -u); do
         /tmp/mib-settings.log) grep -q '^LOG_MAX=65536' core/sh/mset.sh || bad "$L lost its cap" ;;
         /tmp/mib-settings-ui.log)
             grep -rq 'LIMIT = 65536' system/*/src || bad "$L lost its cap" ;;
+        /tmp/mhi2-ui-hook.log) grep -rq 'MAX_LINES = 200' system/vw/hook || bad "$L lost its cap" ;;
         *) bad "$L has no cap listed here (rule 5)" ;;
     esac
 done

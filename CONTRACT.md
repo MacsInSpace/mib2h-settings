@@ -6,7 +6,8 @@ one owner at a time: the **settings page hook** and the **cockpit map window**.
 Status, 2026-12-20: **draft.** Part 1 is agreed in principle with
 [chrzanowy](https://github.com/chrzanowy/mhi2-aid-carplay) in
 [mhi2-aid-carplay#9](https://github.com/chrzanowy/mhi2-aid-carplay/issues/9), and is
-not built on either side yet. chrzanowy offered to write the detailed `HOOK.md` in that
+built as a proposal on our side
+(1 January 2027, see below). chrzanowy offered to write the detailed `HOOK.md` in that
 repo; once it exists, it is the reference for part 1 and this file links to it.
 Part 2 is in mib-cluster-map since v1.2.18.
 
@@ -49,9 +50,9 @@ under `/mnt/app/eso/hmi/lsd/`.
 
 ### mib-settings today
 
-It still installs its own hook and its own `lsd.sh` line, and refuses to install when it
-finds another settings page it knows (`pmcp-ui.jar`, `settings-v2`, `cpmap-settings`).
-The plan is to become the `.msd` reader that runs as one extension of the shared hook.
+A working proposal is in [system/vw/hook/HOOK.md](system/vw/hook/HOOK.md): a hook that belongs to no page, with both pages on
+it at once. Not agreed yet and not in a car. Until chrzanowy's page registers on it, our installer refuses when it finds that page
+with a hook of its own (also when only `carplaymaps/HMI_BOOT` names it), and the other pages it knows (`settings-v2`, `cpmap-settings`).
 
 ## 2. The cockpit map window: the yield file
 

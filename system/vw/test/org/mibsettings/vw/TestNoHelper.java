@@ -4,7 +4,7 @@ package org.mibsettings.vw;
 import de.vw.mib.widgets.View;
 
 /**
- * Run with the patched AbstractViewHandler but WITHOUT the com.pmcp.ui helper classes on the class path (as if the
+ * Run with the patched AbstractViewHandler but WITHOUT the hook's own classes on the class path (as if the
  * JAR were damaged or half loaded): every hooked lifecycle method must still finish normally, the VM's
  * NoClassDefFoundError at each call site caught by the guard.
  */
@@ -12,13 +12,13 @@ public final class TestNoHelper {
     public static void main(String[] args) throws Exception {
         boolean helperPresent;
         try {
-            Class.forName("org.mibsettings.vw.MenuHook");
+            Class.forName("org.mhi2.uihook.Hook");
             helperPresent = true;
         } catch (ClassNotFoundException expected) {
             helperPresent = false;
         }
         if (helperPresent) {
-            throw new IllegalStateException("FAIL MenuHook must not be on the class path for this test");
+            throw new IllegalStateException("FAIL the hook class must not be on the class path for this test");
         }
         HostRuntime.installServices();
         View view = new View();

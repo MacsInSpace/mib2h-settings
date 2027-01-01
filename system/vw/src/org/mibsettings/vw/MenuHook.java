@@ -10,7 +10,8 @@ import java.io.StringWriter;
 import java.util.Hashtable;
 
 /**
- * Entry points called from the factory AbstractViewHandler (ui/patcher/PatchMenuHook.java). Every view of the HMI
+ * Entry points called from the factory AbstractViewHandler through the shared hook (system/vw/hook, registered in
+ * lsd/mhi2-ui.d/mib-settings.ext). Every view of the HMI
  * passes through them, so the work for a view that is not ours is one id compare and table look-up (attach) or one
  * empty-table test. Two views are ours: the HOME grid (gets the tile) and our own screen (OwnView, gets the page).
  * Each call site in the factory class is also wrapped in catch (Throwable) by the patcher: nothing from here, not even
@@ -69,6 +70,11 @@ public final class MenuHook {
         }
         File lsd = new File(resources).getParentFile();
         return lsd == null ? null : new File(new File(lsd, "mibsettings"), "apps");
+    }
+
+    /** Asked by the shared hook: our own screen is a copy of App-Connect's setup screen, no other page belongs in it. */
+    public static boolean owns(AbstractViewHandler handler) {
+        return OwnView.isOurs(handler);
     }
 
     public static void attach(AbstractViewHandler handler) {

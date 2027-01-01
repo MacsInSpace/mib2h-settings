@@ -22,26 +22,28 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
- * Five calls into org.mibsettings.vw.MenuHook (from chrzanowy's mhi2-aid-carplay ui/patcher, GPL-3.0) in a copy of the factory de.vw.mib.view.internal.AbstractViewHandler
+ * Five calls into the shared hook org.mhi2.uihook.Hook, which calls each registered page (from chrzanowy's mhi2-aid-carplay ui/patcher, GPL-3.0) in a copy of the factory de.vw.mib.view.internal.AbstractViewHandler
  * of MU1161 (the same class file as MU1367 K4525, sha256 7afadc2e). The idea and the hook points are omonob's
  * BuildNativeHook (MHI2-Carplay-Maps src/vc-menu, GPL-3.0); here every call is guarded (buildtools/Guard.java).
  *
- *   init(Z)V       first                   MenuHook.attach(this)   (before the factory View.init)
+ *   init(Z)V       first                   Hook.attach(this)   (before the factory View.init)
  *                  VWG11 generation: after init's own initWidgetTree(). There setup() doesn't exist and init() builds the
  *                  factory widgets itself, which put the menu list's own parts back over ours (issue 365 of
  *                  mib2h-cluster-map: no tile, MENU stopped answering; found and car-tested by frekbou on K3342)
- *   activate()V    before its one RETURN   MenuHook.refresh(this)
- *   deinit()V      before its one RETURN   MenuHook.detach(this)
- *   destroy()V     before its one RETURN   MenuHook.detach(this)
- *   fatalError(RuntimeException)V  first   MenuHook.failure(this, e)
+ *   activate()V    before its one RETURN   Hook.refresh(this)
+ *   deinit()V      before its one RETURN   Hook.detach(this)
+ *   destroy()V     before its one RETURN   Hook.detach(this)
+ *   fatalError(RuntimeException)V  first   Hook.failure(this, e)
  *
  * Nothing else in the class changes; TestMenuHookPatch compares every method with the factory one.
  *
  * Usage: PatchMenuHook <stockClassesDir> <helperClassesDir> <outDir>
  */
 public final class PatchMenuHook {
-    static final String HELPER = "org/mibsettings/vw/MenuHook";
-    static final String HELPER_PACKAGE = "org/mibsettings/vw/";
+    static final String HELPER = "org/mhi2/uihook/Hook";
+    static final String HELPER_PACKAGE = "org/mhi2/uihook/";
+    static final String PAGE = "org/mibsettings/vw/MenuHook";
+    static final String PAGE_PACKAGE = "org/mibsettings/vw/";
     static final String TARGET = "de/vw/mib/view/internal/AbstractViewHandler";
     // Pinned factory class, converted with luka-dev/jxe2jar @9eeb45bb. The same file on MU1161, MU1367 K4525
     // (chrzanowy) and MHI2_ER_VWG13_P4521 MU1367 (checked 2026-12-06). adi961's older converter gives a different,
@@ -74,7 +76,8 @@ public final class PatchMenuHook {
         Path output = Paths.get(args[2]);
         expect(!stock.toAbsolutePath().normalize().equals(output.toAbsolutePath().normalize()), "output equals stock");
         write(output, patch(Files.readAllBytes(stock.resolve(TARGET + ".class"))));
-        copyHelpers(helpers, output);
+        copyHelpers(helpers, output, HELPER_PACKAGE, HELPER);
+        copyHelpers(helpers, output, PAGE_PACKAGE, PAGE);
         System.out.println("Menu hooks built");
     }
 
@@ -187,8 +190,8 @@ public final class PatchMenuHook {
         return found;
     }
 
-    static void copyHelpers(Path helpers, Path output) throws IOException {
-        Path root = helpers.resolve("org/mibsettings/vw");
+    static void copyHelpers(Path helpers, Path output, String pack, String main) throws IOException {
+        Path root = helpers.resolve(pack);
         List<Path> files = new ArrayList<Path>();
         try (Stream<Path> paths = Files.walk(root)) {
             paths.filter(path -> path.toString().endsWith(".class"))
@@ -198,9 +201,9 @@ public final class PatchMenuHook {
         boolean mainFound = false;
         for (Path path : files) {
             ClassNode node = read(Files.readAllBytes(path));
-            expect(node.name.startsWith(HELPER_PACKAGE) && node.name.indexOf('/', HELPER_PACKAGE.length()) < 0,
+            expect(node.name.startsWith(pack) && node.name.indexOf('/', pack.length()) < 0,
                     "unexpected helper " + node.name);
-            mainFound |= node.name.equals(HELPER);
+            mainFound |= node.name.equals(main);
             expect(node.version == 52, "helper must be compiled with --release 8");
             rejectModernInstructions(node);
             for (MethodNode method : node.methods) {

@@ -19,6 +19,8 @@ same_file()
          END { if (d || m != n) exit 1 }' "$1" "$2"
 }
 
+# hook <path without .jar> <version> <factory class> <content>: a hook and its .version
+hook() { echo "$4" > "$1.jar"; { echo "hook $2"; echo "factory $3"; echo "bytes $(wc -c < "$1.jar")"; } > "$1.version"; }
 setup()
 {
     rm -rf "$T"; mkdir -p "$T/app/eso/hmi/lsd/jars" "$T/app/eso/hmi/engdefs" "$T/card/MibSettings/apps" "$T/card/MibSettings/GEM" "$T/card/MibSettings/final"
@@ -26,6 +28,8 @@ setup()
     cp /lsd/lsd.sh "$T/orig.sh"
     cp "$SRC/system/vw/sd/"*.sh "$SRC/system/vw/sd/TRAINS" "$T/card/MibSettings/"
     echo "jar" > "$T/card/MibSettings/MibSettings.jar"
+    cp "$SRC/system/vw/sd/mib-settings.ext" "$T/card/MibSettings/"
+    for n in '' -p3659 -vwg11; do hook "$T/card/MibSettings/mhi2-ui-hook$n" 1 "factory$n" "hookjar$n"; done
     cp "$SRC/apps/mib-cluster-map.msd" "$T/card/MibSettings/apps/"
     cp "$SRC/build/mib-cluster-map.idx" "$T/card/MibSettings/apps/"
     cp "$SRC/core/sh/mset.sh" "$T/card/MibSettings/"
@@ -43,7 +47,9 @@ run install.sh; RC=$?
 [ $RC -eq 0 ] && ok || { bad "install rc=$RC"; cat "$T/out"; }
 [ "$(grep -c '# mib-settings' "$L")" = 1 ] && ok || bad "one line added"
 awk '/# mib-settings$/ { s = 1; next } s && /^\$J9 / { f = 1 } { s = 0 } END { exit f ? 0 : 1 }' "$L" && ok || bad "line directly before the launch line"
-[ $(($(wc -l < "$L") - $(wc -l < "$T/orig.sh"))) -eq 1 ] && ok || bad "only one line more"
+[ $(($(wc -l < "$L") - $(wc -l < "$T/orig.sh"))) -eq 2 ] && [ "$(grep -c '# mhi2-ui-hook$' "$L")" = 1 ] && ok || bad "two lines more: the page and the hook"
+D="$T/app/eso/hmi/lsd"
+same_file "$T/card/MibSettings/mhi2-ui-hook.jar" "$D/mhi2-ui-hook.jar" && same_file "$T/card/MibSettings/mhi2-ui-hook.version" "$D/mhi2-ui-hook.version" && grep -q '^view org.mibsettings.vw.MenuHook$' "$D/mhi2-ui.d/mib-settings.ext" && ok || bad "hook, its version and our registration"
 same_file "$T/orig.sh" "$T/app/eso/hmi/lsd/lsd.sh.before_MibSettings" && ok || bad "backup is the original"
 [ -f "$T/app/eso/hmi/lsd/mibsettings/apps/mib-cluster-map.msd" ] && ok || bad "app registered"
 MS="$T/app/eso/hmi/lsd/mibsettings"
@@ -116,7 +122,7 @@ awk '/^\$J9 / && !d { print "if [ -f \"/fs/sda0/MibSettings/MibSettings.jar\" ];
 run install.sh; [ $? -eq 0 ] && ok || { bad "upgrade install"; cat "$T/out"; }
 [ "$(grep -c '# mib-settings' "$L")" = 1 ] && ok || bad "upgrade: one line"
 ! grep -q '/fs/sda0/MibSettings/MibSettings.jar' "$L" && ok || bad "upgrade: the card-path line is gone"
-grep -v '# mib-settings$' "$L" > "$T/rest.sh"; same_file "$T/rest.sh" "$T/orig.sh" && ok || bad "upgrade: nothing else changed"
+grep -v -e '# mib-settings$' -e '# mhi2-ui-hook$' "$L" > "$T/rest.sh"; same_file "$T/rest.sh" "$T/orig.sh" && ok || bad "upgrade: nothing else changed"
 grep -q 'earlier mib-settings line replaced' "$T/out" && ok || bad "upgrade reported"
 
 # the bare train name is accepted too
@@ -181,6 +187,42 @@ setup; sed 's|^\$J9 |#J9 |' "$T/orig.sh" > "$L"; cp "$L" "$T/mod.sh"
 run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/mod.sh" && ok || bad "no launch line refused"
 setup; awk '/^\$J9 / && !d { print "BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/pmcp-ui.jar\""; d = 1 } { print }' "$T/orig.sh" > "$L"; cp "$L" "$T/mod.sh"
 run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/mod.sh" && grep -q pmcp-ui "$T/out" && ok || bad "other settings page refused"
+
+# ---- the shared hook (CONTRACT.md part 1) ----
+D="$T/app/eso/hmi/lsd"
+pmcp() { mkdir -p "$D/mhi2-ui.d"; { echo "api 1"; echo "view com.pmcp.ui.MenuHook"; } > "$D/mhi2-ui.d/pmcp.ext"; }
+run install.sh > /dev/null; [ ! -f "$D/mhi2-ui-hook.jar" ] && ok || bad "a refused install brings no hook"
+# uninstall with nobody else on it: everything of the hook goes
+setup; run install.sh; run uninstall.sh
+[ ! -f "$D/mhi2-ui-hook.jar" ] && [ ! -f "$D/mhi2-ui-hook.version" ] && [ ! -d "$D/mhi2-ui.d" ] && same_file "$L" "$T/orig.sh" && ok || bad "last one out takes the hook along"
+# a second mod joined our hook: it keeps hook and line when we go
+setup; run install.sh; pmcp; run uninstall.sh
+[ -f "$D/mhi2-ui-hook.jar" ] && [ -f "$D/mhi2-ui.d/pmcp.ext" ] && [ ! -f "$D/mhi2-ui.d/mib-settings.ext" ] && [ "$(grep -c '# mhi2-ui-hook$' "$L")" = 1 ] && ! grep -q '# mib-settings' "$L" && ok || { bad "another mod keeps the hook"; cat "$T/out"; }
+run install.sh; [ $? -eq 0 ] && [ "$(grep -c '# mhi2-ui-hook$' "$L")" = 1 ] && grep -q 'the one on the unit is used' "$T/out" && ok || { bad "back on the hook that stayed"; cat "$T/out"; }
+# the hook of chrzanowy's installer: loaded from its own block, newer than ours
+setup; hook "$D/mhi2-ui-hook" 2 factory theirs; pmcp
+awk '/^\$J9 / && !d { print "# >>> pmcp"; print "BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/mhi2-ui-hook.jar\""; print "# <<< pmcp"; d = 1 } { print }' "$T/orig.sh" > "$L"; cp "$L" "$T/theirs.sh"
+mkdir -p "$T/app/carplaymaps"; echo "ui-1 pmcp-ui-202612231936.jar" > "$T/app/carplaymaps/HMI_BOOT"
+run install.sh; [ $? -eq 0 ] && grep -q '^theirs$' "$D/mhi2-ui-hook.jar" && [ "$(grep -c 'mhi2-ui-hook' "$L")" = 1 ] && [ -f "$D/mhi2-ui.d/mib-settings.ext" ] && ok || { bad "their hook is used, not replaced, not loaded twice"; cat "$T/out"; }
+run uninstall.sh; same_file "$L" "$T/theirs.sh" && grep -q '^theirs$' "$D/mhi2-ui-hook.jar" && [ -f "$D/mhi2-ui.d/pmcp.ext" ] && ok || { bad "their hook and block stay as they were"; cat "$T/out"; }
+# their page with a hook of its own (2.2.3): named only in HMI_BOOT, refused
+setup; rm -rf "$T/app/carplaymaps"; mkdir -p "$T/app/carplaymaps"; echo "ui-1 pmcp-ui-202612231936.jar" > "$T/app/carplaymaps/HMI_BOOT"
+run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && [ ! -d "$D/mhi2-ui.d" ] && grep -q 'Off ui' "$T/out" && ok || { bad "pmcp-ui with its own hook refused"; cat "$T/out"; }
+rm -rf "$T/app/carplaymaps"
+# an older hook for the same firmware is replaced, one for another firmware never
+setup; hook "$D/mhi2-ui-hook" 0 factory old; pmcp
+run install.sh; [ $? -eq 0 ] && grep -q '^hookjar$' "$D/mhi2-ui-hook.jar" && [ -f "$D/mhi2-ui.d/pmcp.ext" ] && ok || { bad "older hook replaced, registrations kept"; cat "$T/out"; }
+setup; hook "$D/mhi2-ui-hook" 0 otherfactory foreign
+run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && grep -q '^foreign$' "$D/mhi2-ui-hook.jar" && ok || bad "a hook for another firmware is never replaced"
+# marker, jar and registrations don't agree: refuse, unless it is only ours
+setup; hook "$D/mhi2-ui-hook" 1 factory hookjar; echo cut > "$D/mhi2-ui-hook.jar"; pmcp
+run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && grep -q '^cut$' "$D/mhi2-ui-hook.jar" && ok || bad "damaged hook that others use: refused"
+rm "$D/mhi2-ui.d/pmcp.ext"; run install.sh; [ $? -eq 0 ] && grep -q '^hookjar$' "$D/mhi2-ui-hook.jar" && ok || { bad "damaged hook that only we use: written again"; cat "$T/out"; }
+setup; pmcp; run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/orig.sh" && [ ! -f "$D/mhi2-ui-hook.jar" ] && ok || bad "others registered without a hook: refused"
+# lsd.sh changed by another mod after our first install: an update keeps that change
+setup; run install.sh; echo "# other mod" >> "$L"; awk '!/# mib-settings$/' "$L" > "$T/x" && cat "$T/x" > "$L"
+run install.sh; [ $? -eq 0 ] && grep -q '^# other mod$' "$L" && [ "$(grep -c '# mib-settings$' "$L")" = 1 ] && [ ! -f "$L.mset_old" ] && ok || bad "another mod's later change is kept"
+! grep -v '^ *#' "$SRC/system/vw/sd/install.sh" | grep -q 'cp -p "$BACKUP"' && ok || bad "the first backup is never put back"
 
 # software update route: final/update_run.sh <card> (what finalScript.sh runs on the MMX)
 E="$T/app/eso/hmi/engdefs/mib-settings.esd"

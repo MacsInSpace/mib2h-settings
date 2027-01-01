@@ -1,0 +1,3 @@
+# mib-settings on the shared menu hook (CONTRACT.md part 1)
+api 1
+view org.mibsettings.vw.MenuHook

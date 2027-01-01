@@ -9,12 +9,14 @@ S=$R/build/sd
 O=$S/MibSettings
 rm -rf "$S"; mkdir -p "$O/apps" "$O/GEM" "$O/final"
 cp "$R/build/vw/MibSettings.jar" "$O/"
+cp "$R/build/vw/mhi2-ui-hook.jar" "$R/build/vw/mhi2-ui-hook.version" "$R/system/vw/sd/mib-settings.ext" "$O/"
 # trains with their own build: TRAINS names MibSettings-<name>.jar, built with
 #   system/vw/build.sh <that train's lsd.jar> build/vw-<name>
 for j in $(awk '!/^#/ && NF > 1 && $2 != "MibSettings.jar" { print $2 }' "$R/system/vw/sd/TRAINS" | sort -u); do
     n=${j#MibSettings-}; n=${n%.jar}
     [ -f "$R/build/vw-$n/MibSettings.jar" ] || { echo "TRAINS lists $j: build build/vw-$n first"; exit 1; }
     cp "$R/build/vw-$n/MibSettings.jar" "$O/$j"
+    cp "$R/build/vw-$n/mhi2-ui-hook.jar" "$O/mhi2-ui-hook-$n.jar"; cp "$R/build/vw-$n/mhi2-ui-hook.version" "$O/mhi2-ui-hook-$n.version"
 done
 cp "$R/system/vw/sd/install.sh" "$R/system/vw/sd/uninstall.sh" "$R/system/vw/sd/status.sh" "$R/system/vw/sd/page.sh" "$R/system/vw/sd/page_off.sh" "$R/system/vw/sd/page_on.sh" "$R/system/vw/sd/TRAINS" "$R/system/vw/sd/README.txt" "$O/"
 cp "$R/system/vw/sd/GEM/mib-settings.esd" "$O/GEM/"
@@ -42,5 +44,5 @@ bad=$(perl -ne 'if (/\r|[^\x00-\x7F]/) { print "$ARGV\n"; close ARGV }' "$O"/*.s
 [ -z "$bad" ] || { echo "REJECTED: CR or non-ASCII in: $bad"; exit 1; }
 VER="test-$(date +%y%m%d%H%M)-$(git -C "$R" rev-parse --short HEAD 2>/dev/null || echo local)"
 python3 "$R/tools/make_metainfo.py" "$S" "$VER"
-(cd "$O" && shasum -a 256 MibSettings*.jar *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh icons/*.png > SHA256SUMS.txt)
+(cd "$O" && shasum -a 256 *.jar *.version *.ext *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh icons/*.png > SHA256SUMS.txt)
 echo "$S  ($VER)"; (cd "$S" && find . -type f | sort)

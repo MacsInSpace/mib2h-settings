@@ -34,13 +34,17 @@ import java.util.Vector;
  * The firmware has a second main menu, a row of the same tiles to swipe through (view Fd, a FlowList). The skin's
  * info.txt picks one (DefaultMenuMode), on some cars the owner can switch. Same technique: both lists are template
  * lists. In the row a tile's icon is named "Icon" and its label "SettingName", which the list fades in for the tile in
- * the middle (effectWidgetRefs, kept by Cloner). Read from the firmware 2026-12-28 (issue 6).
+ * the middle (effectWidgetRefs, kept by Cloner). Read from the firmware 2026-12-28 (issue 6). Skoda has a row of its own
+ * (view Fds), built the same way.
  */
 final class HomeTile {
     static final int VIEW_ID = 33077553;
     static final int LIST_ID = 99828432;
     static final int ROW_VIEW_ID = 99527939;
     static final int ROW_LIST_ID = 89967929;
+    /** Skoda's own row (view Fds, FLOWLISTMENU_DESKTOP_SKODA): the one P4526 shows (seen in a car and emulated, 2 Jan 2027). */
+    static final int SKODA_VIEW_ID = 16769887;
+    static final int SKODA_LIST_ID = 77812457;
     static final String TEXT = "Add-on settings";
 
     private final ViewModel view;
@@ -69,7 +73,15 @@ final class HomeTile {
 
     /** The main menu as a row: its id, and its own list inside. Ids are close together and differ per firmware. */
     static boolean isRow(ViewModel v) {
-        return v != null && isRow(v, ROW_VIEW_ID, ROW_LIST_ID);
+        return v != null && rowList(v) != -1;
+    }
+
+    /** The number of the row's list in this screen, -1 when it is no row we know. */
+    static int rowList(ViewModel v) {
+        if (isRow(v, ROW_VIEW_ID, ROW_LIST_ID)) {
+            return ROW_LIST_ID;
+        }
+        return isRow(v, SKODA_VIEW_ID, SKODA_LIST_ID) ? SKODA_LIST_ID : -1;
     }
 
     static boolean isRow(ViewModel v, int viewId, int listId) {
@@ -80,7 +92,7 @@ final class HomeTile {
         view = home;
         iconFile = icon;
         row = isRow(home);
-        list = SettingsPage.findId(view, row ? ROW_LIST_ID : LIST_ID);
+        list = SettingsPage.findId(view, row ? rowList(home) : LIST_ID);
         if (!(list instanceof TemplateListModel) || !(list instanceof ContainerModel)) {
             throw new IllegalStateException("HOME list " + LIST_ID + " missing or of another type");
         }

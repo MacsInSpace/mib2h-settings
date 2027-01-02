@@ -91,6 +91,7 @@ if tests:
          '        check(Ids.use(78590) && HomeTile.ROW_LIST_ID == 78599 && SettingsPage.ID_BACKGROUND == 122304'
          ' && Ids.use(78597) && HomeTile.ROW_LIST_ID == 78606 && SettingsPage.ID_BACKGROUND == 122311,'
          ' "VWG11 ids: the row picks its set too");\n'
+         '        check(HomeTile.SKODA_VIEW_ID == 78784 && HomeTile.SKODA_LIST_ID == 78806, "VWG11 ids: Skoda\'s row");\n'
          '        View fs = new View();\n'
          '        fs.set_targetId(78590);\n'
          '        check(!HomeTile.isHome(fs) && SettingsPage.ID_BACKGROUND == 122311,'
@@ -250,11 +251,13 @@ edit('HomeTile.java', [
     ('    static final int LIST_ID = ', '    static int LIST_ID = '),
     ('    static final int ROW_VIEW_ID = ', '    static int ROW_VIEW_ID = '),
     ('    static final int ROW_LIST_ID = ', '    static int ROW_LIST_ID = '),
+    ('    static final int SKODA_VIEW_ID = ', '    static int SKODA_VIEW_ID = '),
+    ('    static final int SKODA_LIST_ID = ', '    static int SKODA_LIST_ID = '),
     ('''        return isRow(v) || v != null && v.get_targetId() == VIEW_ID && ("Sgm".equals(v.get_name())
                 || "SimpleGridMenu".equals(v.get_name()));''',
      '''        return isRow(v) || v != null && ("Sgm".equals(v.get_name()) || "SimpleGridMenu".equals(v.get_name()))
                 && Ids.use(v.get_targetId());'''),
-    ('        return v != null && isRow(v, ROW_VIEW_ID, ROW_LIST_ID);', '        return v != null && Ids.useRow(v);'),
+    ('        return v != null && rowList(v) != -1;', '        return v != null && Ids.useRow(v);'),
     # LIST_ID is no longer a constant: no string + (it would need StringBuilder, which the unit lacks)
     ('''throw new IllegalStateException("HOME list " + LIST_ID + " missing or of another type");''',
      '''throw new IllegalStateException(new StringBuffer("HOME list ").append(LIST_ID)

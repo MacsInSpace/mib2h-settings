@@ -903,6 +903,23 @@ public final class TestUi {
             HostRuntime.call(vwHandler, "deinit");
         }
 
+        // Skoda's own row: another screen with another list number, and only the two together
+        hookEnv("row-skoda");
+        view.set_targetId(HomeTile.SKODA_VIEW_ID);
+        check(!HomeTile.isHome(view), "row, Skoda: its screen with the other row's list is not taken for it");
+        flow.set_targetId(HomeTile.SKODA_LIST_ID);
+        flow.setChildren(tiles);
+        Object skoda = HostRuntime.createdHandler(view);
+        startStock(skoda);
+        HomeTile skodaTile = MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) skoda);
+        check(skodaTile != null && skodaTile.isAttached() && flow.getChildren().length == 20
+                && flow.getChildren()[19] == skodaTile.tile(), "row, Skoda: our tile is the last one");
+        HostRuntime.setLifeCycle(skoda, 3);
+        HostRuntime.call(skoda, "deinit");
+        check(flow.getChildren() == tiles, "row, Skoda: deinit: exact stock list back");
+        view.set_targetId(HomeTile.ROW_VIEW_ID);
+        flow.set_targetId(HomeTile.ROW_LIST_ID);
+
         // the id on another kind of list: stay out
         hookEnv("row-odd");
         WidgetList grid = new WidgetList();

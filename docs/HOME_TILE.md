@@ -54,8 +54,12 @@ Before 28 Dec 2026 we only knew the grid, so cars with the row got no icon (issu
   the copy has its own.
 - Choosing our tile sends the factory its number, one more than it knows. It is used for the
   background effect only: an unknown number gives the default effect.
-- There is a second row screen, `Fds`. Three flags pick it, shared with phone, radio and
-  announcements; when exactly isn't settled. Our icon isn't on it.
+- **Skoda has a row of its own**, view `Fds` (`FLOWLISTMENU_DESKTOP_SKODA`), in the software of every train with a row.
+  Until 2 Jan 2027 our tile wasn't on it: a car with `P4526` showed no tile, and an emulated one neither
+  (`SCREEN_SEEN FLOWLISTMENU_DESKTOP_SKODA 16769887`). Ids (view / list): 16769887 / 77812457 (P4518, P4526),
+  78784 / 78806 (K3342, K3332, K3333, K3343), 78777 / 78799 (P3301, P3302, P0627). Built like `Fd`, so the same code
+  does it. On the emulated `P4526` the tile shows, a tap opens the page; not in a car yet. `P4526` shows this row although
+  its `info.txt` says `Grid`.
 
 In the log: `HOME_TILE_SEED_ROW`, then the same lines as for the grid. If no main menu was
 recognised, `SCREEN_SEEN <name> <id>` names the first 40 screens the unit made.
